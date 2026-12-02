@@ -109,7 +109,8 @@ function backend({
         ],
       })
     }
-    if (path.startsWith('/practice-sessions') && path.includes('team%5D%5Bequals')) {
+    // The season's practices, every team's: the only practice read without an end date.
+    if (path.startsWith('/practice-sessions?') && !path.includes('less_than')) {
       return respond({
         docs: [
           { id: 3, team: 1, date: '2026-10-21T12:00:00.000Z', isRecorded: true },
@@ -279,6 +280,21 @@ describe('loadCheckIn', () => {
     expect(calls().find((call) => call.path.startsWith('/players'))?.path).toContain(
       'id%5D%5Bin%5D=90',
     )
+  })
+
+  it('lists a player from the other squad who said Going: practices are open to every member', async () => {
+    backend({
+      answers: [
+        { player: 52, response: 'going' },
+        { player: 91, response: 'going' },
+        { player: 92, response: 'not-going' },
+      ],
+    })
+
+    await loadCheckIn(CAPTAIN, 6, NOW)
+
+    const players = calls().find((call) => call.path.startsWith('/players'))?.path ?? ''
+    expect(new URLSearchParams(players.split('?')[1]).get('where[or][1][id][in]')).toBe('52,91')
   })
 
   it("lets an admin check in any team's practice", async () => {

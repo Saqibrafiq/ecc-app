@@ -50,6 +50,7 @@ export function getSampleLedger(realNow: Date): AttendanceLedger {
     seasonStart: addDays(monday, -WEEKS_SHOWN * DAYS_PER_WEEK),
     practices: weeks.map((weeks) => ({
       id: `practice-${String(100 + weeks)}`,
+      teamId: 'ecc-1',
       date: weeksAgo(weeks, WEDNESDAY),
       isRecorded: weeks > 0,
       isCancelled: weeks === CANCELLED,

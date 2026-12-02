@@ -9,6 +9,7 @@ import { type DeadlineDay, getAvailabilityDeadline } from '@/domain/club-rules'
 import type { SquadStatus } from '@/features/team'
 import { useRouter } from '@/i18n/navigation'
 import { cn } from '@/shared/lib/cn'
+import { RoleIcon } from '@/shared/ui/role-icon'
 import { toDisplayDate } from '@/shared/lib/display-date'
 import { Button } from '@/shared/ui/button'
 import { NoteSheet } from '@/shared/ui/note-sheet'
@@ -36,12 +37,12 @@ type Feedback = { decision: Decision; outcome: BoardOutcome } | null
 
 const DEADLINE_DAYS: readonly DeadlineDay[] = ['tuesday', 'wednesday', 'thursday']
 const POP = { type: 'spring', stiffness: 500, damping: 30 } as const
-const SECTION_CLASS =
-  'flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4'
-const SECTION_TITLE_CLASS = 'font-display text-xl font-bold uppercase'
+const SECTION_CLASS = 'flex flex-col gap-3 surface-card p-4'
+const SECTION_TITLE_CLASS = 'font-display text-2xl font-bold'
 
 function SquadList({ squad }: { squad: BoardSquad['squad'] }) {
   const t = useTranslations('board.squad')
+  const tRoles = useTranslations('roles')
   if (squad.length === 0) return <p className="text-text-muted">{t('empty')}</p>
   // The list is in squad order: the XI first, so a player's position is their index.
   return (
@@ -61,6 +62,11 @@ function SquadList({ squad }: { squad: BoardSquad['squad'] }) {
             {pick.role !== 'playing' && (
               <span className="text-xs font-bold tracking-wide text-accent-match uppercase">
                 {t(pick.role)}
+              </span>
+            )}
+            {pick.playingRole && (
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-accent-practice">
+                <RoleIcon kind={pick.playingRole} label={tRoles(pick.playingRole)} />
               </span>
             )}
           </li>

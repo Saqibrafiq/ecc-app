@@ -1,4 +1,4 @@
-import { CalendarOff, CheckCircle2, TriangleAlert } from 'lucide-react'
+import { CalendarOff, CheckCircle2, ClipboardCheck, TriangleAlert, Users } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/cn'
 import { toDisplayDate } from '@/shared/lib/display-date'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { DateTile } from '@/shared/ui/date-tile'
+import { Stagger } from '@/shared/ui/stagger'
 import { StateCard } from '@/shared/ui/state-card'
 
 import type { TeamWeekResult } from '../server/queries'
@@ -53,13 +54,11 @@ function TeamCard({
   children: ReactNode
 }) {
   return (
-    <li className="overflow-hidden rounded-2xl border border-border-default bg-surface-card">
+    <li className="overflow-hidden surface-card">
       <div className="grid grid-cols-[4rem_1fr] items-center gap-4 px-4 py-4">
         <DateTile date={date} tone={tone} />
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="font-display text-2xl leading-none font-bold text-balance uppercase">
-            {title}
-          </h3>
+          <h3 className="font-display text-2xl leading-none font-bold text-balance">{title}</h3>
           <span className="text-sm text-text-muted">{subtitle}</span>
           {status}
         </div>
@@ -105,7 +104,13 @@ function PracticeItem({ practice }: { practice: TeamWeekPractice }) {
           {practice.isRecorded ? t('correct') : t('checkIn')}
         </Link>
       ) : (
-        <span aria-disabled="true" className={cn(OUTLINE_LINK_CLASS, 'opacity-50')}>
+        <span
+          aria-disabled="true"
+          className={cn(
+            OUTLINE_LINK_CLASS,
+            'cursor-not-allowed border-dashed bg-transparent text-text-muted hover:bg-transparent',
+          )}
+        >
           {t('checkIn')}
         </span>
       )}
@@ -199,7 +204,7 @@ export function TeamWeekView({ result, decideCorrection }: TeamWeekViewProps) {
   const isQuiet = teamWeek.practices.length === 0 && teamWeek.matches.length === 0
 
   return (
-    <div className="flex flex-col gap-6">
+    <Stagger className="flex flex-col gap-6">
       <ScreenHeader
         eyebrow={
           teamWeek.choices.length > 0
@@ -230,7 +235,11 @@ export function TeamWeekView({ result, decideCorrection }: TeamWeekViewProps) {
       )}
       {teamWeek.practices.length > 0 && (
         <section aria-labelledby="team-practices" className="flex flex-col gap-3">
-          <h2 id="team-practices" className="font-display text-xl font-bold uppercase">
+          <h2
+            id="team-practices"
+            className="inline-flex items-center gap-2 font-display text-2xl font-bold"
+          >
+            <ClipboardCheck aria-hidden="true" className="size-5 text-accent-practice" />
             {t('practices')}
           </h2>
           <ul className="flex flex-col gap-3">
@@ -243,7 +252,11 @@ export function TeamWeekView({ result, decideCorrection }: TeamWeekViewProps) {
       <CorrectionRequests corrections={teamWeek.corrections} decideCorrection={decideCorrection} />
       {teamWeek.matches.length > 0 && (
         <section aria-labelledby="team-matches" className="flex flex-col gap-3">
-          <h2 id="team-matches" className="font-display text-xl font-bold uppercase">
+          <h2
+            id="team-matches"
+            className="inline-flex items-center gap-2 font-display text-2xl font-bold"
+          >
+            <Users aria-hidden="true" className="size-5 text-accent-match" />
             {t('matches')}
           </h2>
           <ul className="flex flex-col gap-3">
@@ -253,6 +266,6 @@ export function TeamWeekView({ result, decideCorrection }: TeamWeekViewProps) {
           </ul>
         </section>
       )}
-    </div>
+    </Stagger>
   )
 }

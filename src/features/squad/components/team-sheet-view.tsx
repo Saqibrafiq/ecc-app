@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import type { SquadRole } from '@/domain/club-rules'
 import { cn } from '@/shared/lib/cn'
 import { toDisplayDate } from '@/shared/lib/display-date'
+import { RoleIcon } from '@/shared/ui/role-icon'
 import { ScreenHeader } from '@/shared/ui/screen-header'
 
 import type { SheetPlayer, TeamSheet } from '../types'
@@ -28,6 +29,7 @@ type RowProps = { player: SheetPlayer; number: number | null; index: number }
 
 function SheetRow({ player, number, index }: RowProps) {
   const t = useTranslations('squad')
+  const tRoles = useTranslations('roles')
   return (
     <motion.li
       initial={{ opacity: 0, y: 4 }}
@@ -47,6 +49,13 @@ function SheetRow({ player, number, index }: RowProps) {
         {number}
       </span>
       <span className="min-w-0 flex-1 truncate">{player.name || t('unnamed')}</span>
+      {player.playingRole && (
+        <RoleIcon
+          kind={player.playingRole}
+          label={tRoles(player.playingRole)}
+          className={player.isViewer ? 'text-text-on-accent' : 'text-accent-practice'}
+        />
+      )}
       {player.isViewer && (
         <span className="shrink-0 rounded-full border border-current px-2 py-0.5 font-display text-xs font-bold tracking-wider uppercase">
           {t('you')}
@@ -98,7 +107,7 @@ export function TeamSheetView({ sheet, isPreview }: TeamSheetViewProps) {
             >
               {t(key)}
             </h2>
-            <ol className="divide-y divide-border-default overflow-hidden rounded-2xl border border-border-default bg-surface-card">
+            <ol className="divide-y divide-border-default overflow-hidden surface-card">
               {section.map((player, index) => (
                 <SheetRow
                   key={player.playerId}

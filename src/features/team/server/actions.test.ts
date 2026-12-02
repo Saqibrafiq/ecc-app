@@ -67,6 +67,7 @@ function checkInData(overrides: { canCheckIn?: boolean; isRecorded?: boolean } =
 const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({
   id,
   name: `Player ${id}`,
+  playingRole: null,
   answer: 'going',
   eligibility: { verdict: 'selectable', reasons: [], override: null },
   attendance: { attended: 2, required: 2, isRuleActive: true },

@@ -6,6 +6,7 @@ import type {
   LocalTime,
   PracticeOutcome,
   SquadRole,
+  TeamPractice,
 } from '@/domain/club-rules'
 
 export type Answer = 'going' | 'not-going'
@@ -35,6 +36,9 @@ export type ScheduledEvent = {
   deadlineDay?: DeadlineDay
 }
 
+/** A practice of any team this season, with its team: practices are open to every member. */
+export type SeasonPractice = TeamPractice & { teamId: string }
+
 export type MemberAnswer = {
   answer: Answer
   reason: string | null
@@ -55,11 +59,15 @@ export type WeekEvent = ScheduledEvent & {
   announcement: SquadAnnouncement | null
 }
 
+/** One event on a day of the week strip. */
+export type DayMarker = { kind: EventKind; isOwnTeam: boolean }
+
 export type WeekDay = {
   date: LocalDate
   isToday: boolean
   /** The member's own team's events on that day. */
-  markers: EventKind[]
+  /** What happens that day: the own team's events and every practice (open to all members). */
+  markers: DayMarker[]
 }
 
 export type AttendanceSummary = {
@@ -84,7 +92,8 @@ export type MyWeek = {
   attendance: AttendanceSummary | null
 }
 
-export type AnswerInput = { eventId: string; answer: Answer; reason: string | null }
+/** An answer to save; `null` takes it back, so the event has no answer again. */
+export type AnswerInput = { eventId: string; answer: Answer | null; reason: string | null }
 export type AnswerOutcome = 'saved' | 'invalid' | 'closed' | 'unauthorized' | 'error'
 /** Saves an answer on the server; the preview has none and keeps answers in the page. */
 export type SaveAnswer = (input: AnswerInput) => Promise<{ status: AnswerOutcome }>

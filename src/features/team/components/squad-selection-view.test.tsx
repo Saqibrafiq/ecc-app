@@ -68,6 +68,22 @@ describe('SquadSelectionView', SLOW, () => {
     expect(screen.getByText('Preview with sample data, shown as Saturday')).toBeInTheDocument()
   })
 
+  it("shows each player's role from the website: bat, ball, both or the wicket", () => {
+    renderWithIntl(<SquadSelectionView selection={selection()} isPreview />)
+
+    // The sample side has every role; each icon is named, so it is read out with the player.
+    for (const role of ['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper']) {
+      expect(screen.getAllByRole('img', { name: role }).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('says so when nobody has said Going yet, instead of an empty list', () => {
+    renderWithIntl(<SquadSelectionView selection={selection({ candidates: [] })} isPreview />)
+
+    expect(screen.getByText('Nobody has said Going yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeDisabled()
+  })
+
   it('fills the XI, asks for the 12th man, then submits and locks the squad', async () => {
     const submit = vi.fn(() => Promise.resolve({ status: 'submitted' as const }))
     renderWithIntl(

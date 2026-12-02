@@ -15,7 +15,7 @@ import {
   getClubTeams,
   getMatchSquads,
   getSquadTeamId,
-  getTeamSeasonPractices,
+  getSeasonPractices,
   type MemberRef,
   type ScheduledEvent,
   toLocalDay,
@@ -94,7 +94,7 @@ export async function getBackendLedger(member: LedgerMember, now: Date): Promise
   const [teams, practices, attended, corrections, matches, answers, targetsStartOn] =
     await Promise.all([
       getClubTeams(auth),
-      getTeamSeasonPractices(auth, teamId, seasonStart),
+      getSeasonPractices(auth, seasonStart),
       getAttendedPracticeIds(member),
       getCorrections(member),
       getSeasonMatches(auth, teamId, seasonStart),

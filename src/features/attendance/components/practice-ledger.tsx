@@ -57,7 +57,7 @@ export function PracticeLedger({ months, requestCorrection }: PracticeLedgerProp
 
   return (
     <section aria-labelledby="practices-heading" className="flex flex-col gap-3">
-      <h2 id="practices-heading" className="font-display text-xl font-bold uppercase">
+      <h2 id="practices-heading" className="font-display text-xl font-bold">
         {t('practices.title')}
       </h2>
       {outcome !== null && (
@@ -83,7 +83,7 @@ export function PracticeLedger({ months, requestCorrection }: PracticeLedgerProp
               },
             )}
           </h3>
-          <ul className="flex flex-col divide-y divide-border-default rounded-2xl border border-border-default bg-surface-card px-4">
+          <ul className="flex flex-col divide-y divide-border-default surface-card px-4">
             {month.practices.map((practice) => {
               const correction = requested.has(practice.practiceId)
                 ? 'requested'

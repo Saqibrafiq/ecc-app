@@ -27,7 +27,7 @@ export function PassList({ fixtureId, players }: PassListProps) {
 
   return (
     <>
-      <ol className="flex flex-col divide-y divide-border-default rounded-2xl border border-border-default bg-surface-card px-4">
+      <ol className="flex flex-col divide-y divide-border-default surface-card px-4">
         {players.map((player) => (
           <li key={player.playerId} className="flex min-h-16 items-center gap-3 py-2">
             <span

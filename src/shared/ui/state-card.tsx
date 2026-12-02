@@ -14,11 +14,11 @@ export type StateCardProps = {
 export function StateCard({ icon, title, text, headingLevel = 2, children }: StateCardProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   return (
-    <section className="flex flex-col items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-5">
+    <section className="flex flex-col items-start gap-3 surface-card p-5">
       <span className="flex size-11 items-center justify-center rounded-full bg-surface-raised text-accent-practice">
         {icon}
       </span>
-      <Heading className="font-display text-2xl leading-none font-bold uppercase">{title}</Heading>
+      <Heading className="font-display text-2xl leading-none font-bold">{title}</Heading>
       <p className="text-text-muted">{text}</p>
       {children}
     </section>

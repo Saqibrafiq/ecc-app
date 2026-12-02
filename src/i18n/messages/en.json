@@ -34,7 +34,8 @@
     "today": "Today",
     "marker": {
       "match": "Match",
-      "practice": "Prac"
+      "practice": "Practice",
+      "otherPractice": "Open practice"
     },
     "banner": {
       "needed": "{count, plural, one {answer needed} other {answers needed}}",
@@ -47,7 +48,7 @@
     "event": {
       "match": "Match",
       "practice": "Practice",
-      "forMatch": "before {day}",
+      "forMatch": "Before {day}'s match",
       "practiceTitle": "{team} practice",
       "versus": "vs {opponent}",
       "home": "Home",
@@ -63,7 +64,10 @@
       "squad": {
         "announced": "Squad announced",
         "place": "{role, select, playing {You're in the XI} twelfth {You're 12th man} reserve {You're a reserve} other {See the team sheet}}"
-      }
+      },
+      "undoHint": "Changed your mind? Tap your answer again to clear it.",
+      "openToAll": "Open to all members",
+      "borrowHint": "Only if {team}'s captain needs a player"
     },
     "reason": {
       "title": "Not going?",
@@ -78,7 +82,7 @@
       "close": "Close"
     },
     "attendance": {
-      "title": "Practice attendance",
+      "title": "Selection",
       "count": "{attended} / {total}",
       "outcome": {
         "attended": "Attended",
@@ -86,24 +90,23 @@
         "upcoming": "Upcoming",
         "unrecorded": "Not recorded yet"
       },
-      "met": "You can be selected. These practices count for {day}'s match.",
-      "needs": "Attend {needed} of the next {of, plural, one {practice} other {# practices}} to be selected.",
-      "out": "You can't be selected for this match: 2 of the last 4 practices are needed (motion 2023/01).",
-      "notActive": "The 2-of-4 rule starts once 4 practices have taken place."
+      "met": "You can be selected for {day}'s match.",
+      "needs": "{of, plural, one {Attend the next practice} other {Attend {needed} of the next # practices}} to be selected.",
+      "out": "Not selectable for this match: practice in 2 of the last 4 weeks is needed (motion 2023/01).",
+      "notActive": "The 2-of-4 rule starts once practices have run for 4 weeks."
     },
     "other": {
       "title": "{team} this week",
-      "help": "I can help",
-      "helping": "You offered to help",
-      "undoReason": "No longer available to help"
+      "subtitle": "Their practice counts for you too. Their match only if they need help."
     },
     "closed": "Answers for this have closed.",
-    "saveFailed": "Your answer could not be saved. Please try again."
+    "saveFailed": "Your answer could not be saved. Please try again.",
+    "subtitle": "Here's your week."
   },
   "signIn": {
     "eyebrow": "Erlangen Cricket Club",
-    "title": "Sign in",
-    "intro": "With your club account: the same email and password as on the club website.",
+    "title": "Welcome back",
+    "intro": "Sign in with your club account: the same email and password as on the club website.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -117,7 +120,9 @@
     "errors": {
       "required": "Please fill in this field.",
       "invalidEmail": "Please enter a valid email address."
-    }
+    },
+    "crest": "Erlangen Cricket Club crest",
+    "showPassword": "Show password"
   },
   "weekState": {
     "unlinked": {
@@ -248,6 +253,10 @@
         "locked": "The squad is already announced.",
         "unauthorized": "Only the team's captain can submit its squad.",
         "error": "The squad could not be submitted. Please try again."
+      },
+      "empty": {
+        "title": "Nobody has said Going yet",
+        "text": "Players appear here as soon as they answer Going for this match."
       }
     },
     "switcher": "Teams",
@@ -357,12 +366,12 @@
     "preview": "Preview with sample data",
     "standing": {
       "title": "Selection",
-      "count": "{attended} of the last {total}",
+      "count": "{attended} of the last {total} weeks",
       "met": "You can be selected for the match on {date}.",
-      "needs": "Attend {needed} of the next {of, plural, one {practice} other {# practices}} to be selected for the match on {date}.",
-      "out": "You can’t be selected for the match on {date}: 2 of the last 4 practices are needed (motion 2023/01).",
+      "needs": "{of, plural, one {Attend the next practice} other {Attend {needed} of the next # practices}} to be selected for the match on {date}.",
+      "out": "You can’t be selected for the match on {date}: practice in 2 of the last 4 weeks is needed (motion 2023/01).",
       "noMatch": "Your team has no match left this season.",
-      "notActive": "The 2-of-4 rule starts once 4 practices have taken place."
+      "notActive": "The 2-of-4 rule starts once practices have run for 4 weeks."
     },
     "outcome": {
       "attended": "Attended",
@@ -476,6 +485,24 @@
         "not-approved": "The squad is no longer approved.",
         "unauthorized": "Only the team's captain or the Board can upload it.",
         "error": "The photo could not be uploaded. Please try again."
+      },
+      "done": "Uploaded",
+      "view": "View photo",
+      "close": "Close",
+      "broken": "The photo can't be shown here. Replace it to try again.",
+      "deadline": "Due by Tuesday 22:00 after the match (§ 25 DCB-SPO).",
+      "delete": "Delete",
+      "deleted": "Photo deleted.",
+      "deleteConfirm": {
+        "title": "Delete this photo?",
+        "text": "The Board will no longer see it. You can upload a new photo any time.",
+        "confirm": "Delete photo",
+        "keep": "Keep it"
+      },
+      "deleteErrors": {
+        "invalid": "This photo can't be deleted any more.",
+        "unauthorized": "Only the team's captain or the Board can delete it.",
+        "error": "The photo could not be deleted. Please try again."
       }
     },
     "noShows": {
@@ -628,5 +655,11 @@
       "text": "There is no ECC match at this address.",
       "back": "Back to your week"
     }
+  },
+  "roles": {
+    "batter": "Batter",
+    "bowler": "Bowler",
+    "all-rounder": "All-rounder",
+    "wicketkeeper": "Wicketkeeper"
   }
 }

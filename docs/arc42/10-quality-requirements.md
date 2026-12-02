@@ -27,7 +27,7 @@ mindmap
 
 | ID    | Quality         | Scenario                                                                           | Measure                                                                 |
 | ----- | --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| QS-1  | Correctness     | A player attended 1 of their team's last 4 practices. The captain opens selection. | The player is listed as not eligible, with "1 of 4 practices".          |
+| QS-1  | Correctness     | A player practised in 1 of the last 4 practice weeks. The captain opens selection. | The player is listed as not eligible, with "1 of 4 practices".          |
 | QS-2  | Correctness     | A fixture is on the Sunday after the clock changes in October.                     | The practice is on the Thursday before; reminders arrive in local time. |
 | QS-3  | Usability       | A player taps the Monday notification.                                             | They have answered within 2 taps and 10 seconds.                        |
 | QS-4  | Usability       | A captain marks attendance for 14 players at the ground on a phone.                | Done in under 60 seconds, one hand.                                     |

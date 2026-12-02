@@ -1,6 +1,7 @@
 import type { DeadlineDay, SquadPick } from '@/domain/club-rules'
 import type { Candidate, SquadSelection, SquadStatus } from '@/features/team'
 import type { ScheduledEvent } from '@/features/week'
+import type { PlayingRole } from '@/shared/ui/role-icon'
 
 /** One of the week's matches as the Board sees it: where its squad stands. */
 export type BoardMatch = {
@@ -20,7 +21,7 @@ export type BoardSquad = {
   blocked: Candidate[]
   exceptionIds: string[]
   /** The picks with each player's name, in squad order: XI, 12th man, reserves. */
-  squad: (SquadPick & { name: string })[]
+  squad: (SquadPick & { name: string; playingRole: PlayingRole | null })[]
 }
 
 export type BoardOutcome = 'saved' | 'invalid' | 'not-allowed' | 'unauthorized' | 'error'

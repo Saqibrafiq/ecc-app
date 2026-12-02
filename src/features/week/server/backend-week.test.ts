@@ -76,7 +76,8 @@ function backend({
     }
     if (path.startsWith('/fixtures') && path.includes('or%5D')) return respond({ docs: nextMatch })
     if (path.startsWith('/fixtures')) return respond({ docs: FIXTURES })
-    if (path.startsWith('/practice-sessions') && path.includes('team%5D%5Bequals')) {
+    // The season's practices, every team's: the only practice read without an end date.
+    if (path.startsWith('/practice-sessions?') && !path.includes('less_than')) {
       return respond({
         docs: [
           practice(1, 1, '2026-10-21', { isRecorded: true }),

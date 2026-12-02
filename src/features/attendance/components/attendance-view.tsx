@@ -1,6 +1,7 @@
 import { Link2Off, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { Stagger } from '@/shared/ui/stagger'
 import { ScreenHeader } from '@/shared/ui/screen-header'
 import { StateCard } from '@/shared/ui/state-card'
 
@@ -43,7 +44,7 @@ export function AttendanceView({ result, requestCorrection }: AttendanceViewProp
 
   const { ledger, isPreview } = result
   return (
-    <div className="flex flex-col gap-5">
+    <Stagger className="flex flex-col gap-5">
       <ScreenHeader
         eyebrow={t('eyebrow', { team: ledger.team.name, season: ledger.season })}
         title={t('title')}
@@ -52,6 +53,6 @@ export function AttendanceView({ result, requestCorrection }: AttendanceViewProp
       <StandingCard standing={ledger.standing} />
       <TargetCard targets={ledger.targets} />
       <PracticeLedger months={ledger.months} requestCorrection={requestCorrection} />
-    </div>
+    </Stagger>
   )
 }

@@ -27,12 +27,17 @@ export function getSampleTeamSheet(realNow: Date): TeamSheet {
     .filter((candidate) => candidate.eligibility.verdict !== 'not-selectable')
     .slice(0, SQUAD_SIZE)
   const picks = picked.map((candidate, index) => ({ playerId: candidate.id, role: roleAt(index) }))
-  const names = new Map(picked.map((candidate) => [candidate.id, candidate.name]))
+  const players = new Map(
+    picked.map((candidate) => [
+      candidate.id,
+      { name: candidate.name, playingRole: candidate.playingRole },
+    ]),
+  )
 
   return {
     fixtureId: SAMPLE_FIXTURE_ID,
     match: selection.match,
-    players: buildTeamSheet(picks, names, null).map((player, index) => ({
+    players: buildTeamSheet(picks, players, null).map((player, index) => ({
       ...player,
       isViewer: index === VIEWER_INDEX,
     })),

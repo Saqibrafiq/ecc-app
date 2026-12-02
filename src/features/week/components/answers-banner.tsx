@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleCheck } from 'lucide-react'
+import { BellRing, CircleCheck } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useTranslations } from 'next-intl'
 
@@ -26,8 +26,14 @@ export function AnswersBanner({ count, events }: AnswersBannerProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={SWAP}
-            className="flex items-center gap-3 rounded-2xl bg-accent-match px-4 py-3 text-text-on-accent"
+            className="flex items-center gap-3 rounded-[var(--radius-card)] bg-linear-to-br from-accent-match-hover to-accent-match px-4 py-3.5 text-text-on-accent shadow-[0_12px_28px_-14px_var(--color-accent-match)]"
           >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-text-on-accent/10">
+              <BellRing
+                aria-hidden="true"
+                className="size-5 motion-safe:animate-[pulse_2.4s_ease-in-out_infinite]"
+              />
+            </span>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={count}
@@ -52,9 +58,11 @@ export function AnswersBanner({ count, events }: AnswersBannerProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={SWAP}
-            className="flex items-center gap-3 rounded-2xl border border-status-going-surface bg-status-going-surface/40 px-4 py-3"
+            className="flex items-center gap-3 rounded-[var(--radius-card)] border border-status-going-solid/30 bg-status-going-surface/45 px-4 py-3.5"
           >
-            <CircleCheck aria-hidden="true" className="size-7 text-status-going-text" />
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-status-going-solid/20">
+              <CircleCheck aria-hidden="true" className="size-6 text-status-going-text" />
+            </span>
             <span className="flex flex-col">
               <span className="font-bold text-status-going-text">{t('allDone')}</span>
               <span className="text-sm text-text-muted">{t('allDoneText')}</span>

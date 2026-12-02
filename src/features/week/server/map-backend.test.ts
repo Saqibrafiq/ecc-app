@@ -110,6 +110,7 @@ describe('practices', () => {
   it('turns a practice into the attendance rule’s input', () => {
     expect(toTeamPractice(doc)).toEqual({
       id: 'practice-5',
+      teamId: String(doc.team),
       date: '2027-05-05',
       isCancelled: false,
       isRecorded: true,

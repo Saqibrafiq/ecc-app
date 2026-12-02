@@ -7,6 +7,7 @@ import {
   type DeadlineDay,
   DEFAULT_DEADLINE_DAY,
   getCarryOvers,
+  getCountingPracticeIds,
   getLocalDate,
   getSeasonStart,
   type LocalDate,
@@ -19,7 +20,7 @@ import {
   getClubSchedule,
   getClubTeams,
   getMatches,
-  getTeamSeasonPractices,
+  getSeasonPractices,
   practiceDocSchema,
   toLocalDay,
   toMatchEvent,
@@ -29,6 +30,7 @@ import {
 import { type BackendAuth, BackendError, backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
+import { PLAYING_ROLES, type PlayingRole } from '@/shared/ui/role-icon'
 
 import type { AttendanceRecord } from '../domain/check-in'
 import { buildCandidates, isFirstTeam } from '../domain/selection'
@@ -37,8 +39,6 @@ import { canManageTeam, type TeamActor } from './team-access'
 
 const DAYS_PER_WEEK = 7
 const NOT_FOUND = 404
-/** A season of a team's attendance: about 40 practices for up to 25 players. */
-const ATTENDANCE_LIMIT = '1000'
 
 const squadStatusSchema = z.enum(['open', 'submitted', 'approved', 'returned'])
 const squadDocSchema = z.object({
@@ -60,6 +60,7 @@ const playerDocSchema = z.object({
   id: z.number(),
   name: z.string(),
   isEcc1Eligible: z.boolean().nullish(),
+  playingRole: z.enum(PLAYING_ROLES).nullish(),
 })
 
 const authOf = (actor: TeamActor): BackendAuth => ({ as: 'member', token: actor.token })
@@ -103,6 +104,7 @@ async function getPlayers(auth: BackendAuth, teamId: number, extraIds: readonly 
     id: String(doc.id),
     name: doc.name,
     isEcc1Eligible: doc.isEcc1Eligible === true,
+    playingRole: doc.playingRole ?? null,
   }))
 }
 
@@ -174,14 +176,17 @@ async function getPreviousSquad(auth: BackendAuth, teamId: number, before: Local
   return squad?.status === 'approved' ? squad : null
 }
 
-/** Which practices each player attended this season, by the app's practice id. */
-async function getTeamAttendance(auth: BackendAuth, teamId: number) {
+/**
+ * Who attended these practices, by player: the practices that count for a match, of any team, since
+ * practices are open to every member (R-2).
+ */
+async function getAttendance(auth: BackendAuth, practiceIds: readonly string[]) {
+  if (practiceIds.length === 0) return new Map<string, Set<string>>()
   const { docs } = await backendRequest({
     path: `/attendance${toQuery({
-      'where[team][equals]': String(teamId),
+      'where[practice][in]': practiceIds.map((id) => id.replace('practice-', '')).join(','),
       'where[attended][equals]': 'true',
       depth: '0',
-      limit: ATTENDANCE_LIMIT,
     })}`,
     auth,
     schema: listOf(z.object({ player: relationIdSchema, practice: relationIdSchema })),
@@ -361,11 +366,11 @@ export async function loadCheckIn(
     getEventAnswers(auth, 'practice', practiceId),
     getPracticeRecords(auth, practiceId),
   ])
-  const players = await getPlayers(
-    auth,
-    teamId,
-    records.map((record) => record.playerId),
-  )
+  // Practices are open to every member: whoever said Going, from either squad, is on the list.
+  const goingIds = [...answers].filter(([, answer]) => answer === 'going').map(([id]) => id)
+  const players = await getPlayers(auth, teamId, [
+    ...new Set([...records.map((record) => record.playerId), ...goingIds]),
+  ])
   const team = teams.get(teamId) ?? unnamedTeam(teamId)
   const isRecorded = practice.isRecorded === true
   const isCancelled = practice.isCancelled === true
@@ -407,6 +412,8 @@ export type SelectionData = {
   noShowsRecordedAt: string | null
   /** Names of every player the screen may show, picked players who changed their answer included. */
   names: Record<string, string>
+  /** Each of those players' role in the side (bat, ball, both, keeper), where the website has it. */
+  roles: Record<string, PlayingRole | null>
 }
 
 /** A match the actor may select for, with everyone they may pick and the squad so far, or `null`. */
@@ -429,18 +436,18 @@ export async function loadSelection(
 
   const today = getLocalDate(now)
   const seasonStart = getSeasonStart(today)
-  const [squad, previous, answers, practices, attendedByPlayer] = await Promise.all([
+  const [squad, previous, answers, practices] = await Promise.all([
     ensureSquad(auth, fixtureId),
     getPreviousSquad(auth, teamId, match.date),
     getEventAnswers(auth, 'fixture', fixtureId),
-    getTeamSeasonPractices(auth, teamId, seasonStart),
-    getTeamAttendance(auth, teamId),
+    getSeasonPractices(auth, seasonStart),
   ])
   const carryOvers = previous ? getCarryOvers(toPicks(previous)) : []
   const exceptionIds = ids(squad.exceptions)
   const saved = toPicks(squad)
-  const players = await getPlayers(auth, teamId, [
-    ...new Set([...carryOvers, ...saved.map((pick) => pick.playerId)]),
+  const [players, attendedByPlayer] = await Promise.all([
+    getPlayers(auth, teamId, [...new Set([...carryOvers, ...saved.map((pick) => pick.playerId)])]),
+    getAttendance(auth, getCountingPracticeIds({ practices, matchDate: match.date, seasonStart })),
   ])
   const candidates = buildCandidates({
     players,
@@ -474,5 +481,6 @@ export async function loadSelection(
     noShowIds: ids(squad.noShows),
     noShowsRecordedAt: squad.noShowsRecordedAt ?? null,
     names: Object.fromEntries(players.map((player) => [player.id, player.name])),
+    roles: Object.fromEntries(players.map((player) => [player.id, player.playingRole])),
   }
 }

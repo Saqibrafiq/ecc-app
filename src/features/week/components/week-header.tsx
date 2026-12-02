@@ -1,8 +1,9 @@
+import { Sparkles } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import type { MyWeek } from '../types'
 import { toDisplayDate } from '@/shared/lib/display-date'
-import { getInitials } from '@/shared/lib/initials'
+
+import type { MyWeek } from '../types'
 
 export type WeekHeaderProps = {
   week: MyWeek
@@ -10,7 +11,7 @@ export type WeekHeaderProps = {
   isPreview: boolean
 }
 
-/** Greeting, the member's team and the week's dates, and their avatar. */
+/** Greeting, the member's team and the week's dates. */
 export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
   const t = useTranslations('week')
   const format = useFormatter()
@@ -21,7 +22,8 @@ export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
       {isPreview && (
-        <p className="self-start rounded-full border border-accent-practice/40 px-3 py-1 text-xs font-semibold text-accent-practice">
+        <p className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent-practice/40 bg-accent-practice/10 px-3 py-1 text-xs font-semibold text-accent-practice">
+          <Sparkles aria-hidden="true" className="size-3.5" />
           {t('preview', {
             date: format.dateTime(toDisplayDate(week.today), {
               weekday: 'long',
@@ -31,27 +33,20 @@ export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
           })}
         </p>
       )}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <span className="font-display text-sm font-semibold tracking-[0.2em] text-accent-match uppercase">
-            {first && last
-              ? t('teamWeek', {
-                  team: week.ownTeam.name,
-                  from: format.dateTime(toDisplayDate(first.date), dayMonth),
-                  to: format.dateTime(toDisplayDate(last.date), dayMonth),
-                })
-              : week.ownTeam.name}
-          </span>
-          <h1 className="font-display text-4xl leading-none font-bold uppercase">
-            {t('greeting', { name: memberName.split(' ')[0] ?? memberName })}
-          </h1>
-        </div>
-        <span
-          aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-raised font-display text-lg font-bold text-accent-match"
-        >
-          {getInitials(memberName)}
+      <div className="flex flex-col gap-1">
+        <span className="font-display text-sm font-semibold tracking-[0.18em] text-accent-match uppercase">
+          {first && last
+            ? t('teamWeek', {
+                team: week.ownTeam.name,
+                from: format.dateTime(toDisplayDate(first.date), dayMonth),
+                to: format.dateTime(toDisplayDate(last.date), dayMonth),
+              })
+            : week.ownTeam.name}
         </span>
+        <h1 className="font-display text-4xl leading-none font-bold">
+          {t('greeting', { name: memberName.split(' ')[0] ?? memberName })}
+        </h1>
+        <p className="text-sm text-text-muted">{t('subtitle')}</p>
       </div>
     </header>
   )

@@ -30,6 +30,7 @@ export function getSampleBoardSelection(now: Date): SelectionData {
     noShowIds: [],
     noShowsRecordedAt: null,
     names: Object.fromEntries(selection.candidates.map((c) => [c.id, c.name])),
+    roles: Object.fromEntries(selection.candidates.map((c) => [c.id, c.playingRole])),
   }
 }
 

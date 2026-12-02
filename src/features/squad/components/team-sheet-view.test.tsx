@@ -18,6 +18,7 @@ const player = (id: number, role: SheetPlayer['role'], isViewer = false): SheetP
   playerId: String(id),
   name: `Player ${String(id)}`,
   role,
+  playingRole: null,
   isViewer,
 })
 const XI = Array.from({ length: 11 }, (_, index) => player(index + 1, 'playing', index === 2))
@@ -40,6 +41,20 @@ function sheet(players: SheetPlayer[] = [...XI, player(12, 'twelfth')]): TeamShe
 }
 
 describe('TeamSheetView', () => {
+  it("shows each player's role beside their name, and nothing for a player without one", () => {
+    const players = [
+      { ...player(1, 'playing'), playingRole: 'wicketkeeper' as const },
+      { ...player(2, 'twelfth'), playingRole: 'bowler' as const },
+    ]
+    const { rerender } = renderWithIntl(<TeamSheetView sheet={sheet(players)} isPreview={false} />)
+
+    expect(screen.getByRole('img', { name: 'Wicketkeeper' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Bowler' })).toBeInTheDocument()
+
+    rerender(<TeamSheetView sheet={sheet([player(3, 'playing')])} isPreview={false} />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('shows the match and the numbered XI, the member picked out', () => {
     renderWithIntl(<TeamSheetView sheet={sheet()} isPreview={false} />)
 

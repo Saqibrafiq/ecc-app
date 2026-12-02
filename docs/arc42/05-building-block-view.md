@@ -144,4 +144,4 @@ classDiagram
   NotificationLog "0..*" --> "1" User
 ```
 
-Derived, never stored: a player's attendance status (from `Attendance` over their team's last 4 practices), eligibility (attendance rule, ECC I flag, exceptions) and the countdown message.
+Derived, never stored: a player's attendance status (from `Attendance` over the club's last 4 practice weeks, any team's practice), eligibility (attendance rule, ECC I flag, exceptions) and the countdown message.

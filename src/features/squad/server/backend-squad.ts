@@ -6,8 +6,9 @@ import { fixtureDocSchema, toMatchEvent } from '@/features/week'
 import { type BackendAuth, BackendError, backendRequest } from '@/shared/backend/client'
 import { toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
+import { PLAYING_ROLES } from '@/shared/ui/role-icon'
 
-import { buildTeamSheet } from '../domain/build-team-sheet'
+import { buildTeamSheet, type SheetPlayerInfo } from '../domain/build-team-sheet'
 import type { TeamSheet } from '../types'
 
 const NOT_FOUND = 404
@@ -52,9 +53,13 @@ async function getNames(auth: BackendAuth, playerIds: readonly string[]) {
   const { docs } = await backendRequest({
     path: `/players${toQuery({ 'where[id][in]': playerIds.join(','), depth: '0' })}`,
     auth,
-    schema: listOf(z.object({ id: z.number(), name: z.string() })),
+    schema: listOf(
+      z.object({ id: z.number(), name: z.string(), playingRole: z.enum(PLAYING_ROLES).nullish() }),
+    ),
   })
-  return new Map(docs.map((doc) => [String(doc.id), doc.name]))
+  return new Map(
+    docs.map((doc) => [String(doc.id), { name: doc.name, playingRole: doc.playingRole ?? null }]),
+  )
 }
 
 /**
@@ -79,7 +84,7 @@ export async function loadTeamSheet(
   }))
   const names =
     picks.length === 0
-      ? new Map<string, string>()
+      ? new Map<string, SheetPlayerInfo>()
       : await getNames(
           auth,
           picks.map((pick) => pick.playerId),

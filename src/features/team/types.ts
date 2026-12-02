@@ -1,5 +1,6 @@
 import type { Eligibility, LocalDate, SquadPick } from '@/domain/club-rules'
 import type { Answer, ScheduledEvent, Team } from '@/features/week'
+import type { PlayingRole } from '@/shared/ui/role-icon'
 
 /** Where a match squad stands, as the website stores it (ADR-0024 in the website). */
 export type SquadStatus = 'open' | 'submitted' | 'approved' | 'returned'
@@ -73,6 +74,8 @@ export type SaveCheckIn = (input: CheckInInput) => Promise<{ status: CheckInOutc
 export type Candidate = {
   id: string
   name: string
+  /** Batter, bowler, all-rounder or wicketkeeper, where the website has it. */
+  playingRole: PlayingRole | null
   answer: Answer | null
   eligibility: Eligibility
   attendance: { attended: number; required: number; isRuleActive: boolean }

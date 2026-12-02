@@ -5,7 +5,7 @@ import {
   type LocalDate,
   type TeamPractice,
 } from '@/domain/club-rules'
-import type { Answer, Team } from '@/features/week'
+import type { Answer, SeasonPractice, Team } from '@/features/week'
 
 import type {
   AttendanceLedger,
@@ -30,7 +30,8 @@ export type LedgerInput = {
   now: Date
   today: LocalDate
   seasonStart: LocalDate
-  practices: readonly TeamPractice[]
+  /** Every team's practices this season: practices are open to every member. */
+  practices: readonly SeasonPractice[]
   attendedPracticeIds: ReadonlySet<string>
   /** The member's correction requests by the app's practice id ("practice-5"). */
   corrections: ReadonlyMap<string, CorrectionStatus>
@@ -142,9 +143,14 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
       matchDate,
     },
     targets: getTargets(input),
+    // The member's own team's practices, and any other practice they joined.
     months: toMonths(
       input.practices
         .filter((practice) => practice.date >= input.seasonStart)
+        .filter(
+          (practice) =>
+            practice.teamId === input.team.id || input.attendedPracticeIds.has(practice.id),
+        )
         .map((practice) => toPractice(practice, input)),
     ),
   }

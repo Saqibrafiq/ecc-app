@@ -27,10 +27,11 @@ export type AnswerResult =
 const answerInputSchema = z
   .object({
     eventId: z.string(),
-    answer: z.enum(['going', 'not-going']),
+    // `null` takes the answer back: the member has not decided after all.
+    answer: z.enum(['going', 'not-going']).nullable(),
     reason: z.string().trim().max(REASON_MAX_LENGTH).nullable(),
   })
-  .refine((input) => input.answer === 'going' || Boolean(input.reason), { path: ['reason'] })
+  .refine((input) => input.answer !== 'not-going' || Boolean(input.reason), { path: ['reason'] })
 
 const DEFAULT_PRACTICE_TIME = toLocalTime('18:30')
 
@@ -65,8 +66,9 @@ async function getClosesAt(
 }
 
 /**
- * Saves the member's Going / Not going for a match or practice (UC-2), as the member: the backend
- * checks it is their own answer (ADR-0024 in the website). Refused after the deadline (R-5).
+ * Saves the member's Going / Not going for a match or practice (UC-2), or takes it back, as the
+ * member: the backend checks it is their own answer (ADR-0024 in the website). Refused after the
+ * deadline (R-5).
  */
 export async function answerAction(input: unknown): Promise<AnswerResult> {
   const parsed = answerInputSchema.safeParse(input)
@@ -85,11 +87,20 @@ export async function answerAction(input: unknown): Promise<AnswerResult> {
       auth,
       schema: listOf(z.object({ id: z.number(), player: relationIdSchema })),
     })
-    const body = {
-      response: parsed.data.answer,
-      reason: parsed.data.answer === 'not-going' ? parsed.data.reason : null,
-    }
     const [existing] = docs
+    const { answer } = parsed.data
+    if (answer === null) {
+      if (existing) {
+        await backendRequest({
+          method: 'DELETE',
+          path: `/availability-responses/${String(existing.id)}`,
+          auth,
+          schema: z.unknown(),
+        })
+      }
+      return { status: 'saved' }
+    }
+    const body = { response: answer, reason: answer === 'not-going' ? parsed.data.reason : null }
     if (existing) {
       await backendRequest({
         method: 'PATCH',

@@ -109,7 +109,10 @@ export function buildWeek(input: WeekInput): MyWeek {
     return {
       date,
       isToday: date === today,
-      markers: ownEvents.filter((event) => event.date === date).map((event) => event.kind),
+      // Practices are open to every member, so each one shows; of the matches, only the own team's.
+      markers: events
+        .filter((event) => event.date === date && (event.isOwnTeam || event.kind === 'practice'))
+        .map((event) => ({ kind: event.kind, isOwnTeam: event.isOwnTeam })),
     }
   })
 

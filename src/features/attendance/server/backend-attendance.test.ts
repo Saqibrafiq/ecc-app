@@ -22,10 +22,22 @@ vi.mock('@/features/week', async () => ({
   ...(await vi.importActual<typeof Week>('@/features/week')),
   getSquadTeamId: () => Promise.resolve(mocks.squadTeam),
   getClubTeams: () => Promise.resolve(new Map([[1, { id: '1', name: 'ECC I' }]])),
-  getTeamSeasonPractices: () =>
+  getSeasonPractices: () =>
     Promise.resolve([
-      { id: 'practice-3', date: day('2026-10-28'), isCancelled: false, isRecorded: true },
-      { id: 'practice-4', date: day('2026-11-04'), isCancelled: false, isRecorded: true },
+      {
+        id: 'practice-3',
+        teamId: '1',
+        date: day('2026-10-28'),
+        isCancelled: false,
+        isRecorded: true,
+      },
+      {
+        id: 'practice-4',
+        teamId: '1',
+        date: day('2026-11-04'),
+        isCancelled: false,
+        isRecorded: true,
+      },
     ]),
   getAttendedPracticeIds: () => Promise.resolve(new Set(['practice-3'])),
   getAnswers: () => Promise.resolve(mocks.answers),

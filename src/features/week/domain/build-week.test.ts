@@ -31,9 +31,9 @@ const PRACTICE: ScheduledEvent = {
 const OTHER_MATCH: ScheduledEvent = { ...MATCH, id: 'm2', team: ECC_II, date: day('2027-05-09') }
 
 const PRACTICES: TeamPractice[] = [
-  { id: 'p1', date: day('2027-04-21'), isCancelled: false, isRecorded: true },
-  { id: 'p2', date: day('2027-04-28'), isCancelled: false, isRecorded: true },
-  { id: 'p3', date: day('2027-04-30'), isCancelled: false, isRecorded: true },
+  { id: 'p1', date: day('2027-04-14'), isCancelled: false, isRecorded: true },
+  { id: 'p2', date: day('2027-04-21'), isCancelled: false, isRecorded: true },
+  { id: 'p3', date: day('2027-04-28'), isCancelled: false, isRecorded: true },
   { id: 'p-week', date: day('2027-05-05'), isCancelled: false, isRecorded: false },
 ]
 
@@ -66,10 +66,18 @@ describe('buildWeek', () => {
       '2027-05-09',
     ])
     expect(days.find((d) => d.isToday)?.date).toBe('2027-05-03')
-    expect(days[2]?.markers).toEqual(['practice'])
-    expect(days[5]?.markers).toEqual(['match'])
-    // ECC II's Sunday match is not one of the member's own markers.
+    expect(days[2]?.markers).toEqual([{ kind: 'practice', isOwnTeam: true }])
+    expect(days[5]?.markers).toEqual([{ kind: 'match', isOwnTeam: true }])
+    // ECC II's Sunday match is not on the member's strip.
     expect(days[6]?.markers).toEqual([])
+  })
+
+  it("marks the other team's practice too: practices are open to every member", () => {
+    const thursday = { ...PRACTICE, id: 'p-ii', team: ECC_II, date: day('2027-05-06') }
+
+    expect(week({ events: [OTHER_MATCH, MATCH, PRACTICE, thursday] }).days[3]?.markers).toEqual([
+      { kind: 'practice', isOwnTeam: false },
+    ])
   })
 
   it('puts the own team first, in date order, and the other team below', () => {

@@ -1,4 +1,5 @@
 import { orderSquad, type SquadPick } from '@/domain/club-rules'
+import type { PlayingRole } from '@/shared/ui/role-icon'
 import type { Candidate, SquadStatus } from '@/features/team'
 
 /** The longest note the Board can send back with a squad (the website stores up to 500). */
@@ -54,6 +55,11 @@ export function toggleException(
 export function toSquadList(
   picks: readonly SquadPick[],
   names: Readonly<Record<string, string>>,
-): (SquadPick & { name: string })[] {
-  return orderSquad(picks).map((pick) => ({ ...pick, name: names[pick.playerId] ?? '' }))
+  roles: Readonly<Record<string, PlayingRole | null>> = {},
+): (SquadPick & { name: string; playingRole: PlayingRole | null })[] {
+  return orderSquad(picks).map((pick) => ({
+    ...pick,
+    name: names[pick.playerId] ?? '',
+    playingRole: roles[pick.playerId] ?? null,
+  }))
 }

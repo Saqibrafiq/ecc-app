@@ -41,7 +41,7 @@ export function CorrectionRequests({ corrections, decideCorrection }: Correction
 
   return (
     <section aria-labelledby="team-corrections" className="flex flex-col gap-3">
-      <h2 id="team-corrections" className="font-display text-xl font-bold uppercase">
+      <h2 id="team-corrections" className="font-display text-xl font-bold">
         {t('title')}
       </h2>
       {hasFailed && (
@@ -60,7 +60,7 @@ export function CorrectionRequests({ corrections, decideCorrection }: Correction
               <motion.li
                 key={correction.id}
                 exit={EXIT}
-                className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-border-default bg-surface-card p-4"
+                className="flex flex-col gap-3 overflow-hidden surface-card p-4"
               >
                 <div className="flex flex-col gap-1">
                   <span className="font-semibold">{correction.playerName}</span>

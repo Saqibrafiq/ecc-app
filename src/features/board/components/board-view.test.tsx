@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { renderWithIntl } from '@/shared/testing/render-with-intl'
@@ -21,13 +21,16 @@ const { getSampleBoardMatches } = await import('../server/sample-board')
 const MATCHES = getSampleBoardMatches(getTeamPreviewNow(new Date('2026-11-09T09:00:00Z')))
 
 describe('BoardView', () => {
-  it("lists the week's squads with their state and deadline", () => {
+  it("lists the week's squads with their state and deadline", async () => {
     renderWithIntl(<BoardView result={{ kind: 'board', matches: MATCHES, isPreview: true }} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Squads' })).toBeInTheDocument()
     const [first, second] = screen.getAllByRole('listitem')
     if (!first || !second) throw new Error('expected two matches')
-    expect(within(first).getByRole('heading', { name: 'ECC I vs Nürnberg CC' })).toBeVisible()
+    // The sections rise in; wait until they are shown.
+    await waitFor(() => {
+      expect(within(first).getByRole('heading', { name: 'ECC I vs Nürnberg CC' })).toBeVisible()
+    })
     expect(within(first).getByText('Waiting for your approval')).toBeVisible()
     expect(within(first).getByText('Answers close Tue 23:59')).toBeVisible()
     expect(within(first).getByRole('link', { name: 'Review squad' })).toHaveAttribute(

@@ -27,12 +27,10 @@ describe('WeekView', () => {
     expect(screen.getByRole('article', { name: /vs NCC-I/i })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: /ECC I practice/i })).toBeInTheDocument()
 
-    const attendance = screen.getByRole('region', { name: 'Practice attendance' })
+    const attendance = screen.getByRole('region', { name: 'Selection' })
     expect(within(attendance).getByText('2 / 4')).toBeInTheDocument()
     expect(
-      within(attendance).getByText(
-        "You can be selected. These practices count for Saturday's match.",
-      ),
+      within(attendance).getByText("You can be selected for Saturday's match."),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Preview with sample data/)).not.toBeInTheDocument()
   })
@@ -56,7 +54,7 @@ describe('WeekView', () => {
         'No matches or practices for your team this week. Next match: NCC-I on Saturday, November 14',
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Practice attendance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Selection' })).not.toBeInTheDocument()
   })
 
   it('shows a quiet week without a next match', () => {

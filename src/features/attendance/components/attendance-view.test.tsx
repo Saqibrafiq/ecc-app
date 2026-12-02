@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -102,14 +102,17 @@ describe('AttendanceView', () => {
     [{ standing: 'met' }, /You can be selected for the match on Saturday, November 14/],
     [{}, /Attend 1 of the next 0 practices/],
     [{ standing: 'out' }, /can’t be selected for the match on Saturday, November 14/],
-    [{ isRuleActive: false }, /starts once 4 practices have taken place/],
+    [{ isRuleActive: false }, /starts once practices have run for 4 weeks/],
     [{ matchDate: null }, /no match left this season/],
-  ])('explains the standing %#', (overrides, message) => {
+  ])('explains the standing %#', async (overrides, message) => {
     render({ ...SAMPLE, standing: { ...STANDING, ...overrides } })
 
-    expect(
-      within(screen.getByRole('region', { name: 'Selection' })).getByText(message),
-    ).toBeVisible()
+    // The sections rise in; wait until the message is shown.
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('region', { name: 'Selection' })).getByText(message),
+      ).toBeVisible()
+    })
   })
 
   it('explains each target and adds the captain target', () => {

@@ -58,14 +58,14 @@ export async function getBoardMatches(actor: TeamActor, now: Date): Promise<Boar
 
 /** A squad's review data, from the selection the captain worked on. */
 export function toBoardSquad(data: SelectionData): BoardSquad {
-  const { selection, deadlineDay, exceptionIds, names } = data
+  const { selection, deadlineDay, exceptionIds, names, roles } = data
   return {
     selection,
     deadlineDay,
     closesAt: getAvailabilityDeadline(selection.match.date, deadlineDay).toISOString(),
     blocked: getBlocked(selection.candidates),
     exceptionIds,
-    squad: toSquadList(selection.picks, names),
+    squad: toSquadList(selection.picks, names, roles),
   }
 }
 
