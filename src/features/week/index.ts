@@ -6,7 +6,7 @@ export {
   getClubSchedule,
   getClubTeams,
   getMatches,
-  getTeamSeasonPractices,
+  getSeasonPractices,
 } from './server/club-schedule'
 export {
   answerDocSchema,
@@ -27,4 +27,12 @@ export {
 } from './server/member-data'
 export { getMyWeek, type WeekResult } from './server/queries'
 export { getPreviewNow } from './server/sample-week'
-export type { Answer, MyWeek, SaveAnswer, ScheduledEvent, Team, WeekEvent } from './types'
+export type {
+  Answer,
+  MyWeek,
+  SaveAnswer,
+  ScheduledEvent,
+  SeasonPractice,
+  Team,
+  WeekEvent,
+} from './types'

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -62,6 +62,15 @@ const MATCH_DAY: MatchDay = {
   noShowsRecordedAt: null,
   canRecordNoShows: true,
 }
+
+/** The thumbnail's image, which jsdom never loads by itself. */
+function thumbnailImage(): HTMLImageElement {
+  const image = screen.getByRole('button', { name: 'View photo' }).querySelector('img')
+  if (!image) throw new Error('expected the thumbnail image')
+  return image
+}
+
+const loadThumbnail = () => fireEvent.load(thumbnailImage())
 
 function render(
   matchDay: Partial<MatchDay> = {},
@@ -130,10 +139,107 @@ describe('MatchDayView', () => {
     expect(form.get('fixtureId')).toBe('60')
     expect((form.get('sheet') as File).name).toBe('sheet.jpg')
     expect(await screen.findByRole('status')).toHaveTextContent('Photo uploaded.')
-    expect(
-      screen.getByRole('img', { name: 'Photo of the signed match report sheet' }),
-    ).toHaveAttribute('src', expect.stringContaining('/api/match-day/60/signed-sheet?v=') as string)
+    // The status shows as soon as the server answers; the tile follows when the upload settles.
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument()
     expect(screen.getByLabelText('Replace photo')).toBeInTheDocument()
+
+    // The chosen photo shows at once, from the phone; once it has loaded it opens in full.
+    const thumbnail = screen.getByRole('button', { name: 'View photo' })
+    expect(thumbnail).toBeDisabled()
+    loadThumbnail()
+    // The photo is scaled and decoded first, which takes a moment under a busy test run.
+    await waitFor(
+      () => {
+        expect(thumbnail).toBeEnabled()
+      },
+      { timeout: 3000 },
+    )
+    await userEvent.click(thumbnail)
+    const sheet = await screen.findByRole('dialog', { name: 'Signed sheet' })
+    expect(
+      within(sheet).getByRole('img', { name: 'Photo of the signed match report sheet' }),
+    ).toHaveAttribute('src', expect.stringMatching(/^blob:/) as string)
+  })
+
+  it('shows a sheet uploaded earlier as a thumbnail, opening the private photo in full', async () => {
+    render({ signedSheetAt: '2026-11-18T22:50:00.000Z' }, vi.fn())
+
+    expect(screen.getByText('Uploaded')).toBeInTheDocument()
+    expect(screen.getByText('Wed, Nov 18, 23:50')).toBeInTheDocument()
+    expect(screen.queryByText(/Due by Tuesday/)).not.toBeInTheDocument()
+
+    // Nothing to open until the photo has actually loaded.
+    expect(screen.queryByText('View photo')).not.toBeInTheDocument()
+    loadThumbnail()
+    await userEvent.click(await screen.findByText('View photo'))
+    const sheet = await screen.findByRole('dialog', { name: 'Signed sheet' })
+    expect(within(sheet).getByRole('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/api/match-day/60/signed-sheet?v=') as string,
+    )
+  })
+
+  it('says when the photo cannot be shown, instead of an empty box', () => {
+    render({ signedSheetAt: '2026-11-18T22:50:00.000Z' }, vi.fn())
+
+    fireEvent.error(thumbnailImage())
+
+    expect(screen.getByText(/can't be shown here/)).toBeInTheDocument()
+    expect(screen.queryByText('View photo')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View photo' })).toBeDisabled()
+  })
+
+  it('deletes a wrong photo after asking, and offers the upload again', async () => {
+    const remove = vi.fn(() => Promise.resolve({ status: 'deleted' as const }))
+    renderWithIntl(
+      <MatchDayView
+        matchDay={{ ...MATCH_DAY, signedSheetAt: '2026-11-18T22:50:00.000Z' }}
+        isPreview={false}
+        uploadSignedSheet={vi.fn()}
+        deleteSignedSheet={remove}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    let confirm = await screen.findByRole('dialog', { name: 'Delete this photo?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Keep it' }))
+    expect(remove).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    confirm = await screen.findByRole('dialog', { name: 'Delete this photo?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete photo' }))
+
+    expect(remove).toHaveBeenCalledWith({ fixtureId: 60 })
+    expect(await screen.findByRole('status')).toHaveTextContent('Photo deleted.')
+    expect(screen.getByLabelText('Upload photo')).toBeInTheDocument()
+    expect(screen.queryByText('Uploaded')).not.toBeInTheDocument()
+  })
+
+  it('keeps the photo and says why when deleting fails', async () => {
+    renderWithIntl(
+      <MatchDayView
+        matchDay={{ ...MATCH_DAY, signedSheetAt: '2026-11-18T22:50:00.000Z' }}
+        isPreview={false}
+        uploadSignedSheet={vi.fn()}
+        deleteSignedSheet={() => Promise.resolve({ status: 'error' })}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Delete this photo?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete photo' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be deleted')
+    expect(screen.getByText('Uploaded')).toBeInTheDocument()
+  })
+
+  it('asks for the photo with the league deadline before anything is uploaded', () => {
+    render({ signedSheetAt: null }, vi.fn())
+
+    expect(screen.getByLabelText('Upload photo')).toHaveAccessibleDescription(
+      // Non-breaking spaces keep the rule reference on one line.
+      'Due by Tuesday 22:00 after the match (§ 25 DCB-SPO).',
+    )
   })
 
   it('says why an upload failed, and ignores an empty choice', async () => {
@@ -158,7 +264,7 @@ describe('MatchDayView', () => {
     expect(screen.getByText('Preview with sample data')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Download/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/No Spielerpass yet/)).not.toBeInTheDocument()
-    expect(screen.getByText(/Uploaded Sat, Nov 14/)).toBeInTheDocument()
+    expect(screen.getByText('Sat, Nov 14, 19:30')).toBeInTheDocument()
 
     await userEvent.upload(screen.getByLabelText('Replace photo'), photo())
     expect(await screen.findByRole('status')).toHaveTextContent('Photo uploaded.')

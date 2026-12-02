@@ -5,6 +5,7 @@ import { getAvailabilityDeadline } from '@/domain/club-rules'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/shared/lib/cn'
 import { toDisplayDate } from '@/shared/lib/display-date'
+import { Stagger } from '@/shared/ui/stagger'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { DateTile } from '@/shared/ui/date-tile'
 import { ScreenHeader } from '@/shared/ui/screen-header'
@@ -27,11 +28,11 @@ function MatchItem({ match }: { match: BoardMatch }) {
   const isWaiting = squadStatus === 'submitted'
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-border-default bg-surface-card">
+    <li className="overflow-hidden surface-card">
       <div className="grid grid-cols-[4rem_1fr] items-center gap-4 px-4 py-4">
         <DateTile date={toDisplayDate(event.date)} tone="match" />
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="font-display text-2xl leading-none font-bold text-balance uppercase">
+          <h2 className="font-display text-2xl leading-none font-bold text-balance">
             {t('match.title', { team: event.team.name, opponent: event.opponent ?? '' })}
           </h2>
           <span className="text-sm text-text-muted">
@@ -71,7 +72,7 @@ export function BoardView({ result }: BoardViewProps) {
   const first = matches[0]
 
   return (
-    <div className="flex flex-col gap-6">
+    <Stagger className="flex flex-col gap-6">
       <ScreenHeader
         eyebrow={t('eyebrow')}
         title={t('title')}
@@ -96,6 +97,6 @@ export function BoardView({ result }: BoardViewProps) {
           ))}
         </ul>
       )}
-    </div>
+    </Stagger>
   )
 }

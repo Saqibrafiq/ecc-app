@@ -10,6 +10,8 @@ import {
 } from '@/domain/club-rules'
 import { type Answer, getPreviewNow, type ScheduledEvent, type Team } from '@/features/week'
 
+import type { PlayingRole } from '@/shared/ui/role-icon'
+
 import { buildCandidates } from '../domain/selection'
 import type { CheckIn, SquadSelection, TeamWeek } from '../types'
 
@@ -54,6 +56,18 @@ const PLAYERS = [
   attended: readonly number[]
   isNew?: boolean
 }[]
+
+/** Roles for the sample players, in turn: a balanced side of batters, bowlers, all-rounders, a keeper. */
+const SAMPLE_ROLES: readonly PlayingRole[] = [
+  'bowler',
+  'batter',
+  'batter',
+  'all-rounder',
+  'bowler',
+  'wicketkeeper',
+  'batter',
+  'all-rounder',
+]
 
 /** Last match's 12th man (Ali) and reserve (Zain, who now said Not going). */
 const CARRY_OVERS = ['2', '18']
@@ -161,6 +175,7 @@ export function getSampleSelection(now: Date): SquadSelection {
       id: player.id,
       name: player.name,
       isEcc1Eligible: !('isNew' in player),
+      playingRole: SAMPLE_ROLES[Number(player.id) % SAMPLE_ROLES.length] ?? null,
     })),
     answers,
     isFirstTeam: true,

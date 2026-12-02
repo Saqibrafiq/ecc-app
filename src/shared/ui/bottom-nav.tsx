@@ -24,7 +24,7 @@ export type BottomNavProps = {
 
 const SPRING = { type: 'spring', stiffness: 500, damping: 40 } as const
 const ITEM_CLASS =
-  'relative flex min-h-13 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold'
+  'relative flex min-h-13 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold'
 
 /** The week is current only on itself; any other item also on its sub-pages (e.g. a check-in). */
 function isOnPage(pathname: string, href: string): boolean {
@@ -37,8 +37,8 @@ function isCurrentPage(pathname: string, item: BottomNavItem): boolean {
 }
 
 /**
- * The app's main navigation, fixed to the bottom edge where the thumb rests. The current page's
- * marker glides between items (one shared Motion layout element).
+ * The app's main navigation, a floating bar at the bottom edge where the thumb rests. The current
+ * page's pill glides between items (one shared Motion layout element).
  */
 export function BottomNav({ label, items, comingSoonLabel }: BottomNavProps) {
   const pathname = usePathname()
@@ -46,10 +46,10 @@ export function BottomNav({ label, items, comingSoonLabel }: BottomNavProps) {
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       <ul
-        className="mx-auto grid max-w-md gap-1 px-2 py-1.5"
+        className="mx-auto grid max-w-md gap-1 rounded-3xl border border-border-default bg-surface-card/85 p-1.5 shadow-[0_18px_40px_-16px_oklch(0.08_0.04_268/0.8)] backdrop-blur-xl"
         style={{ gridTemplateColumns: `repeat(${String(items.length)}, minmax(0, 1fr))` }}
       >
         {items.map((item) => {
@@ -77,11 +77,11 @@ export function BottomNav({ label, items, comingSoonLabel }: BottomNavProps) {
                       layoutId="bottom-nav-current"
                       transition={SPRING}
                       aria-hidden="true"
-                      className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-accent-match"
+                      className="absolute inset-0 rounded-2xl bg-accent-match/15"
                     />
                   )}
-                  {item.icon}
-                  <span>{item.label}</span>
+                  <span className="relative">{item.icon}</span>
+                  <span className="relative">{item.label}</span>
                 </Link>
               )}
             </li>

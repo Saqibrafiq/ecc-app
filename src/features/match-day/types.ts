@@ -38,6 +38,12 @@ export type SignedSheetOutcome = 'uploaded' | 'invalid' | 'not-approved' | 'unau
 /** Uploads the signed sheet's photo; the preview has none and keeps it in the page. */
 export type UploadSignedSheet = (form: FormData) => Promise<{ status: SignedSheetOutcome }>
 
+export type DeleteSheetOutcome = 'deleted' | 'invalid' | 'unauthorized' | 'error'
+/** Removes the signed sheet's photo; the preview has none and removes it from the page. */
+export type DeleteSignedSheet = (input: {
+  fixtureId: number
+}) => Promise<{ status: DeleteSheetOutcome }>
+
 export type NoShowsInput = { fixtureId: number; noShowIds: string[] }
 export type NoShowsOutcome = 'saved' | 'invalid' | 'not-yet' | 'unauthorized' | 'error'
 /** Records who did not appear; the preview has none and keeps it in the page. */

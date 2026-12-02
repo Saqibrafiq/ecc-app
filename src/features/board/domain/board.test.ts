@@ -53,6 +53,7 @@ describe('compareByUrgency', () => {
 const candidate = (id: string, reasons: Candidate['eligibility']['reasons']): Candidate => ({
   id,
   name: `Player ${id}`,
+  playingRole: null,
   answer: 'going',
   eligibility: {
     verdict: reasons.length > 0 ? 'not-selectable' : 'selectable',
@@ -84,7 +85,7 @@ describe('toggleException', () => {
 })
 
 describe('toSquadList', () => {
-  it('orders the XI as picked, then the 12th man, then reserves, with names', () => {
+  it('orders the XI as picked, then the 12th man, then reserves, with names and roles', () => {
     expect(
       toSquadList(
         [
@@ -94,12 +95,13 @@ describe('toSquadList', () => {
           { playerId: '4', role: 'playing' },
         ],
         { '1': 'Ali', '2': 'Bilal', '3': 'Omar' },
+        { '1': 'wicketkeeper', '2': 'batter' },
       ),
     ).toEqual([
-      { playerId: '2', role: 'playing', name: 'Bilal' },
-      { playerId: '4', role: 'playing', name: '' },
-      { playerId: '1', role: 'twelfth', name: 'Ali' },
-      { playerId: '3', role: 'reserve', name: 'Omar' },
+      { playerId: '2', role: 'playing', name: 'Bilal', playingRole: 'batter' },
+      { playerId: '4', role: 'playing', name: '', playingRole: null },
+      { playerId: '1', role: 'twelfth', name: 'Ali', playingRole: 'wicketkeeper' },
+      { playerId: '3', role: 'reserve', name: 'Omar', playingRole: null },
     ])
   })
 })

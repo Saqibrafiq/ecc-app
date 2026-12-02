@@ -64,7 +64,7 @@ export function NoShowList({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+    <div className="flex flex-col gap-3 surface-card p-4">
       <p className="text-sm text-text-muted">{t('text')}</p>
       <ul className="flex flex-col divide-y divide-border-default">
         {players.map((player) => {
@@ -145,7 +145,7 @@ export function NoShowList({
         </p>
       )}
       <div className="flex items-center justify-between gap-3">
-        <span aria-live="polite" className="font-display text-lg font-bold uppercase">
+        <span aria-live="polite" className="font-display text-lg font-bold">
           {t('count', { count: absent.size })}
         </span>
         <Button disabled={isSaving} onClick={save}>

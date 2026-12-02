@@ -1,10 +1,14 @@
+'use client'
+
+import { ListChecks } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { cn } from '@/shared/lib/cn'
-
-import type { AttendanceSummary } from '../types'
 import { toDisplayDate } from '@/shared/lib/display-date'
 import { OutcomeMark } from '@/shared/ui/outcome-mark'
+
+import type { AttendanceSummary } from '../types'
 
 export type AttendanceCardProps = {
   attendance: AttendanceSummary
@@ -12,7 +16,13 @@ export type AttendanceCardProps = {
   matchDay: string
 }
 
-/** The practices that count for the next match, and what the member still needs (R-2, R-3). */
+const TONE = {
+  met: 'text-status-going-text',
+  possible: 'text-accent-match',
+  out: 'text-status-missed-text',
+} as const
+
+/** The practice weeks that count for the next match, and what the member still needs (R-2, R-3). */
 export function AttendanceCard({ attendance, matchDay }: AttendanceCardProps) {
   const t = useTranslations('week.attendance')
   const format = useFormatter()
@@ -24,44 +34,51 @@ export function AttendanceCard({ attendance, matchDay }: AttendanceCardProps) {
   else if (countdown.kind === 'needs')
     message = t('needs', { needed: countdown.needed, of: countdown.of })
   else message = t('out')
+  const tone = attendance.isRuleActive ? TONE[attendance.standing] : TONE.met
 
   return (
-    <section
-      aria-labelledby="attendance-heading"
-      className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4"
-    >
-      <div className="flex items-baseline justify-between">
+    <section aria-labelledby="attendance-heading" className="flex flex-col gap-4 surface-card p-4">
+      <div className="flex items-center justify-between gap-3">
         <h2
           id="attendance-heading"
-          className="font-display text-sm font-bold tracking-[0.15em] text-text-muted uppercase"
+          className="inline-flex items-center gap-2 font-display text-xl font-bold"
         >
+          <ListChecks aria-hidden="true" className="size-5 text-accent-practice" />
           {t('title')}
         </h2>
-        <span className="font-display text-2xl font-bold text-accent-match tabular-nums">
+        <span className={cn('font-display text-3xl leading-none font-bold tabular-nums', tone)}>
           {t('count', { attended: attendance.attended, total: attendance.slots.length })}
         </span>
       </div>
       <ol className="grid grid-cols-4 gap-2">
-        {attendance.slots.map((slot) => {
+        {attendance.slots.map((slot, index) => {
           const date = toDisplayDate(slot.date)
           return (
-            <li key={slot.id} className="flex flex-col items-center gap-1.5">
+            <motion.li
+              key={slot.id}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.05 * index, type: 'spring', stiffness: 420, damping: 26 }}
+              className="flex flex-col items-center gap-1.5"
+            >
               <OutcomeMark outcome={slot.outcome} label={t(`outcome.${slot.outcome}`)} />
               <span
                 className={cn(
                   'text-xs',
                   slot.outcome === 'upcoming'
-                    ? 'font-bold text-accent-practice'
+                    ? 'font-semibold text-accent-practice'
                     : 'text-text-muted',
                 )}
               >
                 {format.dateTime(date, { weekday: 'short', day: 'numeric', month: 'short' })}
               </span>
-            </li>
+            </motion.li>
           )
         })}
       </ol>
-      <p className="text-sm leading-relaxed text-text-muted">{message}</p>
+      <p className="rounded-xl bg-surface-sunken px-3 py-2.5 text-sm leading-relaxed text-text-muted">
+        {message}
+      </p>
     </section>
   )
 }

@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+
+import { AxeBuilder } from './axe'
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa']
 /** The preview's announced squad: the sample ECC I match. */

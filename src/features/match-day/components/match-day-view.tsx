@@ -6,7 +6,7 @@ import { toDisplayDate } from '@/shared/lib/display-date'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { ScreenHeader } from '@/shared/ui/screen-header'
 
-import type { MatchDay, RecordNoShows, UploadSignedSheet } from '../types'
+import type { DeleteSignedSheet, MatchDay, RecordNoShows, UploadSignedSheet } from '../types'
 import { NoShowList } from './no-show-list'
 import { PassList } from './pass-list'
 import { SignedSheetUpload } from './signed-sheet-upload'
@@ -15,10 +15,11 @@ export type MatchDayViewProps = {
   matchDay: MatchDay
   isPreview: boolean
   uploadSignedSheet?: UploadSignedSheet
+  deleteSignedSheet?: DeleteSignedSheet
   recordNoShows?: RecordNoShows
 }
 
-const SECTION_TITLE = 'font-display text-xl font-bold uppercase'
+const SECTION_TITLE = 'font-display text-2xl font-bold'
 
 /**
  * What the captain takes to an approved match (UC-13, UC-21, UC-22): the filled match report
@@ -28,6 +29,7 @@ export function MatchDayView({
   matchDay,
   isPreview,
   uploadSignedSheet,
+  deleteSignedSheet,
   recordNoShows,
 }: MatchDayViewProps) {
   const t = useTranslations('matchDay')
@@ -53,7 +55,7 @@ export function MatchDayView({
         <h2 id="match-day-sheet" className={SECTION_TITLE}>
           {t('sheet.title')}
         </h2>
-        <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+        <div className="flex flex-col gap-3 surface-card p-4">
           <p className="text-sm text-text-muted">{t('sheet.text', { block: matchDay.block })}</p>
           {matchDay.missingPasses.length > 0 && (
             <p className="flex gap-2 rounded-xl bg-status-missed-surface p-3 text-sm text-status-missed-text">
@@ -103,6 +105,7 @@ export function MatchDayView({
           fixtureId={fixtureId}
           uploadedAt={matchDay.signedSheetAt}
           uploadSignedSheet={uploadSignedSheet}
+          deleteSignedSheet={deleteSignedSheet}
         />
       </section>
     </div>

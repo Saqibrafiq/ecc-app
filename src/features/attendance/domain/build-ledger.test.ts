@@ -7,9 +7,10 @@ import { buildLedger, type LedgerInput, type LedgerMatch } from './build-ledger'
 const practice = (
   id: number,
   date: string,
-  extra: { isRecorded?: boolean; isCancelled?: boolean } = {},
+  extra: { isRecorded?: boolean; isCancelled?: boolean; teamId?: string } = {},
 ) => ({
   id: `practice-${String(id)}`,
+  teamId: extra.teamId ?? '1',
   date: day(date),
   isRecorded: extra.isRecorded ?? true,
   isCancelled: extra.isCancelled ?? false,
@@ -133,6 +134,28 @@ describe('buildLedger', () => {
 
     expect(targets.map((t) => t.kind)).toEqual(['away', 'captain'])
     expect(targets[1]).toMatchObject({ available: 1, upcoming: 1, required: 4, standing: 'missed' })
+  })
+
+  it("lists the other team's practices only when the member joined them, and counts them", () => {
+    const ledger = buildLedger(
+      input({
+        practices: [
+          practice(1, '2026-10-14'),
+          practice(2, '2026-10-21'),
+          practice(3, '2026-10-28'),
+          practice(4, '2026-11-04'),
+          // ECC II's Thursdays: one joined, one not.
+          practice(21, '2026-10-22', { teamId: '14' }),
+          practice(29, '2026-10-29', { teamId: '14' }),
+        ],
+        attendedPracticeIds: new Set(['practice-21']),
+      }),
+    )
+
+    const listed = ledger.months.flatMap((month) => month.practices.map((p) => p.practiceId))
+    expect(listed).toContain(21)
+    expect(listed).not.toContain(29)
+    expect(ledger.standing.attended).toBe(1)
   })
 
   it('leaves out practices from before the season', () => {

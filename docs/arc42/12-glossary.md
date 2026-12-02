@@ -13,7 +13,7 @@
 | Walk-in            | Spontan dabei             | A player who came to practice without having answered Going; added by the captain.                                      |
 | Check-in           | Check-in                  | The captain marking who came to a practice, from the practice day on; can be corrected later.                           |
 | Correction request | Korrekturanfrage          | A player's request to be marked present at a practice they were recorded absent from; the captain or the Board decides. |
-| Attendance rule    | Trainingsregel            | At least 2 of the team's last 4 practices attended to be selectable.                                                    |
+| Attendance rule    | Trainingsregel            | A practice attended in at least 2 of the club's last 4 practice weeks to be selectable; either team's practice counts.  |
 | Countdown          | Restbedarf                | What a player still needs within the window, e.g. "attend 2 of the next 3".                                             |
 | Team squad         | Mannschaftskader          | The players assigned to a team by the admin (about 15, may grow to 17–18).                                              |
 | Match squad        | Spielkader                | The players a captain selects for one match, from the team squad and helpers.                                           |

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import {
   getCarryOvers,
+  getCountingPracticeIds,
   getLocalDate,
   getSeasonStart,
   type LocalDate,
@@ -12,7 +13,7 @@ import {
 import {
   answerDocSchema,
   getClubSchedule,
-  getTeamSeasonPractices,
+  getSeasonPractices,
   type ScheduledEvent,
   toPracticeEvent,
 } from '@/features/week'
@@ -23,8 +24,6 @@ import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 import type { JobMember, SquadState, TeamAttendance, TickInput } from '../types'
 
 const SERVICE = { as: 'service' } as const
-/** A season of one team's attendance records (the team screens read the same). */
-const ATTENDANCE_LIMIT = '1000'
 
 const squadDocSchema = z.object({
   fixture: relationIdSchema,
@@ -118,14 +117,14 @@ function toEventId(answer: { fixture?: number | null; practice?: number | null }
   return answer.practice ? `practice-${String(answer.practice)}` : null
 }
 
-/** Which practices each player of the team attended, by player id. */
-async function getTeamAttendance(teamId: string): Promise<Map<number, Set<string>>> {
+/** Who attended these practices (of any team), by player id. */
+async function getAttendance(practiceIds: readonly string[]): Promise<Map<number, Set<string>>> {
+  if (practiceIds.length === 0) return new Map()
   const { docs } = await backendRequest({
     path: `/attendance${toQuery({
-      'where[team][equals]': teamId,
+      'where[practice][in]': practiceIds.map(practiceNumber).join(','),
       'where[attended][equals]': 'true',
       depth: '0',
-      limit: ATTENDANCE_LIMIT,
     })}`,
     auth: SERVICE,
     schema: listOf(z.object({ player: relationIdSchema, practice: relationIdSchema })),
@@ -169,28 +168,38 @@ function toPicks(squad: SquadDoc): SquadState['picks'] {
   return (squad.picks ?? []).map((pick) => ({ playerId: pick.player, role: pick.role }))
 }
 
+type ClubAttendance = Pick<TeamAttendance, 'seasonStart' | 'practices' | 'attended'>
+
 /**
- * What the attendance warnings need for a team whose practice was recorded this week (UC-8): its
- * season's practices, who attended which, and who is selectable anyway this week.
+ * The club's practices this season and who attended those that count for these matches: every
+ * team's practice counts, since practices are open to every member (R-2).
+ */
+async function getClubAttendance(
+  matches: readonly ScheduledEvent[],
+  today: LocalDate,
+): Promise<ClubAttendance> {
+  const seasonStart = getSeasonStart(today)
+  const practices = await getSeasonPractices(SERVICE, seasonStart)
+  const counting = new Set(
+    matches.flatMap((match) =>
+      getCountingPracticeIds({ practices, matchDate: match.date, seasonStart }),
+    ),
+  )
+  return { seasonStart, practices, attended: await getAttendance([...counting]) }
+}
+
+/**
+ * What the attendance warnings need for a team whose practice was recorded this week (UC-8): the
+ * club's attendance, and who is selectable anyway this week.
  */
 async function getAttendanceOf(
   teamId: string,
-  today: LocalDate,
+  monday: LocalDate,
+  club: ClubAttendance,
   exceptions: readonly number[],
 ): Promise<TeamAttendance> {
-  const seasonStart = getSeasonStart(today)
-  const [practices, attended, carriedOver] = await Promise.all([
-    getTeamSeasonPractices(SERVICE, Number(teamId), seasonStart),
-    getTeamAttendance(teamId),
-    getCarriedOver(teamId, startOfWeek(today)),
-  ])
-  return {
-    teamId,
-    seasonStart,
-    practices,
-    attended,
-    selectableAnyway: new Set([...carriedOver, ...exceptions]),
-  }
+  const carriedOver = await getCarriedOver(teamId, monday)
+  return { teamId, ...club, selectableAnyway: new Set([...carriedOver, ...exceptions]) }
 }
 
 /**
@@ -232,9 +241,20 @@ export async function loadTickData(now: Date): Promise<TickInput> {
         .map((event) => event.team.id),
     ),
   ]
-  const attendance = await Promise.all(
-    recordedTeams.map((teamId) => getAttendanceOf(teamId, today, exceptionsOf(teamId))),
-  )
+  const club =
+    recordedTeams.length === 0
+      ? null
+      : await getClubAttendance(
+          matches.filter((match) => recordedTeams.includes(match.team.id)),
+          today,
+        )
+  const attendance = club
+    ? await Promise.all(
+        recordedTeams.map((teamId) =>
+          getAttendanceOf(teamId, startOfWeek(today), club, exceptionsOf(teamId)),
+        ),
+      )
+    : []
 
   const answered = new Map<number, Set<string>>()
   const going = new Map<string, Set<number>>()

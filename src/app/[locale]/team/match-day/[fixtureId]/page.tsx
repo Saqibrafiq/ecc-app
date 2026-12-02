@@ -7,6 +7,7 @@ import {
   getMatchDay,
   MatchDayView,
   recordNoShowsAction,
+  deleteSignedSheetAction,
   uploadSignedSheetAction,
 } from '@/features/match-day'
 import { TeamAccessState } from '@/features/team'
@@ -40,6 +41,7 @@ export default async function MatchDayPage({
           matchDay={result.matchDay}
           isPreview={result.isPreview}
           uploadSignedSheet={result.isPreview ? undefined : uploadSignedSheetAction}
+          deleteSignedSheet={result.isPreview ? undefined : deleteSignedSheetAction}
           recordNoShows={result.isPreview ? undefined : recordNoShowsAction}
         />
       )}

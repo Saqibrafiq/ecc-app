@@ -30,10 +30,7 @@ export function StandingCard({ standing }: StandingCardProps) {
   } else if (standing.matchDate) message = t('standing.out', { date })
 
   return (
-    <section
-      aria-labelledby="standing-heading"
-      className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4"
-    >
+    <section aria-labelledby="standing-heading" className="flex flex-col gap-3 surface-card p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="standing-heading"

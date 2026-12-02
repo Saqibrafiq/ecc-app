@@ -153,6 +153,7 @@ describe('buildCandidates', () => {
 const candidate = (overrides: Partial<Candidate>): Candidate => ({
   id: '1',
   name: 'Saqib Rafiq',
+  playingRole: null,
   answer: 'going',
   eligibility: { verdict: 'selectable', reasons: [], override: null },
   attendance: { attended: 2, required: 2, isRuleActive: true },

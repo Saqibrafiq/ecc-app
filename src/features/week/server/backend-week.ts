@@ -5,7 +5,7 @@ import type { BackendAuth } from '@/shared/backend/client'
 
 import { buildWeek } from '../domain/build-week'
 import type { MyWeek, ScheduledEvent } from '../types'
-import { getClubSchedule, getTeamSeasonPractices } from './club-schedule'
+import { getClubSchedule, getSeasonPractices } from './club-schedule'
 import { toPracticeEvent } from './map-backend'
 import {
   getAnswers,
@@ -38,7 +38,7 @@ export async function getBackendWeek(member: MemberRef, now: Date): Promise<Back
   const [schedule, answers, practices, attended, nextMatch] = await Promise.all([
     getClubSchedule(auth, monday),
     getAnswers(member),
-    getTeamSeasonPractices(auth, squadTeamId, seasonStart),
+    getSeasonPractices(auth, seasonStart),
     getAttendedPracticeIds(member),
     getNextMatch(auth, nextMonday, String(squadTeamId)),
   ])

@@ -4,6 +4,7 @@ import {
   type AttendanceInput,
   getAttendanceStatus,
   getCountdown,
+  getCountingPracticeIds,
   getSeasonStart,
   type TeamPractice,
 } from './attendance'
@@ -13,13 +14,19 @@ function practice(id: string, date: string, overrides: Partial<TeamPractice> = {
   return { id, date: day(date), isCancelled: false, isRecorded: true, ...overrides }
 }
 
-// ECC I's practices before Saturday 8 May 2027 (the last one, 5 May, not yet played).
+// ECC I's Wednesday practices before Saturday 8 May 2027 (the last one, 5 May, not yet played).
 const PRACTICES = [
-  practice('p1', '2027-04-14'),
-  practice('p2', '2027-04-21'),
-  practice('p3', '2027-04-28'),
-  practice('p4', '2027-05-01'),
+  practice('p1', '2027-04-07'),
+  practice('p2', '2027-04-14'),
+  practice('p3', '2027-04-21'),
+  practice('p4', '2027-04-28'),
   practice('p5', '2027-05-05', { isRecorded: false }),
+]
+// ECC II practises on Thursdays; every member may join either practice.
+const THURSDAYS = [
+  practice('q3', '2027-04-22'),
+  practice('q4', '2027-04-29'),
+  practice('q5', '2027-05-06', { isRecorded: false }),
 ]
 
 function status(overrides: Partial<AttendanceInput> = {}) {
@@ -34,7 +41,7 @@ function status(overrides: Partial<AttendanceInput> = {}) {
 }
 
 describe('getAttendanceStatus', () => {
-  it('counts the last 4 practices before the match, including the upcoming one, oldest first', () => {
+  it('counts the last 4 practice weeks before the match, including the upcoming one, oldest first', () => {
     const result = status({ attendedPracticeIds: new Set(['p2', 'p4']) })
 
     expect(result.slots.map((slot) => [slot.practice.id, slot.outcome])).toEqual([
@@ -102,7 +109,7 @@ describe('getAttendanceStatus', () => {
     expect(result.slots.map((slot) => slot.practice.id)).toEqual(['first'])
   })
 
-  it('does not apply until 4 practices of this season count for the match', () => {
+  it('does not apply until 4 practice weeks of this season count for the match', () => {
     // Pre-season practices from 15 March, first match on 1 April: everyone can be picked.
     const practices = [
       practice('pre1', '2027-03-15'),
@@ -120,7 +127,7 @@ describe('getAttendanceStatus', () => {
     expect(result.slots).toHaveLength(3)
   })
 
-  it('applies as soon as 4 practices count, pre-season ones included', () => {
+  it('applies as soon as 4 practice weeks count, pre-season ones included', () => {
     const practices = [
       practice('pre1', '2027-03-15'),
       practice('pre2', '2027-03-22'),
@@ -142,6 +149,66 @@ describe('getAttendanceStatus', () => {
       open: 1,
       standing: 'possible',
     })
+  })
+})
+
+describe('getAttendanceStatus: open practices', () => {
+  const both = [...PRACTICES, ...THURSDAYS]
+
+  it("fills a week with the other team's practice", () => {
+    const result = status({ practices: both, attendedPracticeIds: new Set(['q3', 'q4']) })
+
+    expect(result.slots.map((slot) => [slot.practice.id, slot.outcome])).toEqual([
+      ['p2', 'missed'],
+      ['q3', 'attended'],
+      ['q4', 'attended'],
+      ['p5', 'upcoming'],
+    ])
+    expect(result.standing).toBe('met')
+  })
+
+  it('counts a week once when the player went to both of its practices', () => {
+    const result = status({ practices: both, attendedPracticeIds: new Set(['p3', 'q3']) })
+
+    expect(result).toMatchObject({ attended: 1, standing: 'possible' })
+    expect(result.slots[1]).toMatchObject({ practice: { id: 'p3' }, outcome: 'attended' })
+  })
+
+  it('keeps a week open while one of its practices is still to come', () => {
+    // Wednesday 5 May is recorded without the player; Thursday is still ahead.
+    const recorded = both.map((p) => (p.id === 'p5' ? { ...p, isRecorded: true } : p))
+    const result = status({ practices: recorded, today: day('2027-05-05') })
+
+    expect(result.slots.at(-1)).toMatchObject({ practice: { id: 'q5' }, outcome: 'upcoming' })
+  })
+
+  it('counts a week in which only the other team practised', () => {
+    const practices = [...PRACTICES.filter((p) => p.id !== 'p4'), ...THURSDAYS.slice(1, 2)]
+    const result = status({ practices, attendedPracticeIds: new Set(['q4']) })
+
+    expect(result.slots.map((slot) => slot.practice.id)).toEqual(['p2', 'p3', 'q4', 'p5'])
+  })
+
+  it('misses a week only when every practice in it was recorded without the player', () => {
+    const result = status({ practices: both, attendedPracticeIds: new Set() })
+
+    expect(result.slots.slice(0, 3).map((slot) => slot.outcome)).toEqual([
+      'missed',
+      'missed',
+      'missed',
+    ])
+  })
+})
+
+describe('getCountingPracticeIds', () => {
+  it("lists every practice of the weeks that count, both teams', so only their records are read", () => {
+    expect(
+      getCountingPracticeIds({
+        practices: [...PRACTICES, ...THURSDAYS],
+        matchDate: day('2027-05-08'),
+        seasonStart: day('2027-04-01'),
+      }),
+    ).toEqual(['p2', 'p3', 'q3', 'p4', 'q4', 'p5', 'q5'])
   })
 })
 

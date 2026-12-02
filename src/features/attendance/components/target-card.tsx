@@ -25,10 +25,7 @@ export function TargetCard({ targets }: TargetCardProps) {
   const t = useTranslations('attendance.targets')
 
   return (
-    <section
-      aria-labelledby="targets-heading"
-      className="flex flex-col gap-4 rounded-2xl border border-border-default bg-surface-card p-4"
-    >
+    <section aria-labelledby="targets-heading" className="flex flex-col gap-4 surface-card p-4">
       <h2
         id="targets-heading"
         className="font-display text-sm font-bold tracking-[0.15em] text-text-muted uppercase"

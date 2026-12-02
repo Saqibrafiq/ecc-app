@@ -1,15 +1,9 @@
 import { z } from 'zod'
 
-import {
-  getLocalDate,
-  isLocalTime,
-  type LocalDate,
-  type LocalTime,
-  type TeamPractice,
-} from '@/domain/club-rules'
+import { getLocalDate, isLocalTime, type LocalDate, type LocalTime } from '@/domain/club-rules'
 import { relationIdSchema } from '@/shared/backend/schemas'
 
-import type { MemberAnswer, ScheduledEvent, Team } from '../types'
+import type { MemberAnswer, ScheduledEvent, SeasonPractice, Team } from '../types'
 
 /** The website's documents as the app reads them (Payload REST, ADR-0024 in the website). */
 
@@ -110,9 +104,10 @@ export function toPracticeEvent(doc: PracticeDoc, team: Team): ScheduledEvent {
   }
 }
 
-export function toTeamPractice(doc: PracticeDoc): TeamPractice {
+export function toTeamPractice(doc: PracticeDoc): SeasonPractice {
   return {
     id: `practice-${String(doc.id)}`,
+    teamId: String(doc.team),
     date: toLocalDay(doc.date),
     isCancelled: doc.isCancelled === true,
     isRecorded: doc.isRecorded === true,

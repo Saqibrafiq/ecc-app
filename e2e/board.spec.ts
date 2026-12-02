@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+
+import { AxeBuilder } from './axe'
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa']
 const scan = (page: Page) => new AxeBuilder({ page }).withTags(TAGS).analyze()

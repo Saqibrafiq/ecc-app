@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { AxeBuilder } from './axe'
 
 test.describe('your profile', () => {
   test('shows who you are, your team and your role', async ({ page }) => {
@@ -12,7 +13,8 @@ test.describe('your profile', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Your profile' })).toBeVisible()
     const card = page.getByRole('region', { name: 'Member' })
     await expect(card).toContainText('Saqib Rafiq')
-    await expect(card).toContainText('ECC I · Captain of ECC I')
+    await expect(card).toContainText('ECC I')
+    await expect(card).toContainText('Captain of ECC I')
     await expect(page).toHaveTitle('Profile')
     // The preview has no member to register a device for.
     await expect(page.getByRole('region', { name: 'Notifications' })).toContainText(

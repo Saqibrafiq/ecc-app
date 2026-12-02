@@ -56,7 +56,7 @@ export function BottomSheet({
                 />
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex flex-col gap-1">
-                    <Dialog.Title className="font-display text-2xl leading-tight font-bold uppercase">
+                    <Dialog.Title className="font-display text-2xl leading-tight font-bold">
                       {title}
                     </Dialog.Title>
                     {description && (

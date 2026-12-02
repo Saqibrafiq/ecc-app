@@ -12,6 +12,7 @@ export {
   type AttendanceStatus,
   type Countdown,
   getAttendanceStatus,
+  getCountingPracticeIds,
   getCountdown,
   getSeasonStart,
   type PracticeOutcome,

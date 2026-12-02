@@ -1,16 +1,16 @@
 'use client'
 
-import { Check, ChevronRight, Users, X } from 'lucide-react'
+import { ChevronRight, Clock, Dumbbell, Lock, MapPin, Trophy, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/shared/lib/cn'
-import { Button } from '@/shared/ui/button'
+import { toDisplayDate } from '@/shared/lib/display-date'
 import { DateTile } from '@/shared/ui/date-tile'
 
 import type { Answer, WeekEvent } from '../types'
-import { toDisplayDate } from '@/shared/lib/display-date'
+import { AnswerControl } from './answer-control'
 
 export type EventCardProps = {
   event: WeekEvent
@@ -20,40 +20,46 @@ export type EventCardProps = {
   error?: string
   /** For a practice: the day of the match it prepares for, e.g. "Saturday". */
   forMatchDay?: string
-  onGoing: () => void
-  onNotGoing: () => void
+  onAnswer: (answer: Answer) => void
+  onClear: () => void
 }
 
 const T20_OVERS = 20
-const POP = { type: 'spring', stiffness: 500, damping: 30 } as const
 const MotionLink = motion.create(Link)
 
-/** A match or practice of the member's own team, with its deadline and the Going / Not going answer. */
+function useHeading(event: WeekEvent, forMatchDay: string | undefined) {
+  const t = useTranslations('week.event')
+  const formatOvers = (overs: number) =>
+    overs === T20_OVERS ? t('format.t20') : t('format.overs', { overs })
+  if (event.kind === 'match') {
+    return [event.competition, event.overs && formatOvers(event.overs)].filter(Boolean).join(' · ')
+  }
+  if (!event.isOwnTeam) return t('openToAll')
+  return forMatchDay ? t('forMatch', { day: forMatchDay }) : ''
+}
+
+/**
+ * A match or practice of the week with its deadline and the member's answer. The own team's
+ * events are full cards; the other team's are compact, with their team named: its practice is
+ * open to every member, its match is an offer to help (R-16). Once the squad is announced the
+ * answer gives way to the team sheet.
+ */
 export function EventCard({
   event,
   answer,
   reason,
   error,
   forMatchDay,
-  onGoing,
-  onNotGoing,
+  onAnswer,
+  onClear,
 }: EventCardProps) {
   const t = useTranslations('week.event')
-  const formatOvers = (overs: number) =>
-    overs === T20_OVERS ? t('format.t20') : t('format.overs', { overs })
-  const tButton = useTranslations('button')
   const format = useFormatter()
-  const date = toDisplayDate(event.date)
   const isMatch = event.kind === 'match'
   const headingId = `event-${event.id}`
+  const KindIcon = isMatch ? Trophy : Dumbbell
+  const detail = useHeading(event, forMatchDay)
 
-  const heading = isMatch
-    ? [t('match'), event.competition, event.overs && formatOvers(event.overs)]
-        .filter(Boolean)
-        .join(' · ')
-    : [t('practice'), forMatchDay && t('forMatch', { day: forMatchDay })]
-        .filter(Boolean)
-        .join(' · ')
   const closesAt = format.dateTime(new Date(event.closesAt), {
     weekday: 'short',
     hour: '2-digit',
@@ -64,127 +70,116 @@ export function EventCard({
   const title = isMatch
     ? t('versus', { opponent: event.opponent ?? '' })
     : t('practiceTitle', { team: event.team.name })
-  const place = isMatch ? `${event.isHome ? t('home') : t('away')}, ${event.ground}` : event.ground
+  const place = isMatch ? `${event.isHome ? t('home') : t('away')} · ${event.ground}` : event.ground
 
   return (
-    <article
-      aria-labelledby={headingId}
-      className="overflow-hidden rounded-2xl border border-border-default bg-surface-card"
-    >
-      <div className="flex items-center justify-between gap-3 bg-surface-raised px-4 py-2.5">
-        <span className="font-display text-sm font-bold tracking-wider uppercase">{heading}</span>
+    <article aria-labelledby={headingId} className="overflow-hidden surface-card">
+      <div className="flex items-center justify-between gap-3 px-4 pt-4">
         <span
           className={cn(
-            'shrink-0 text-xs font-semibold',
-            !event.isOpen && 'text-text-muted',
-            event.isOpen && (isMatch ? 'text-accent-match' : 'text-accent-practice'),
+            'inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+            isMatch
+              ? 'bg-accent-match/15 text-accent-match'
+              : 'bg-accent-practice/15 text-accent-practice',
           )}
         >
+          <KindIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="truncate">
+            {[isMatch ? t('match') : t('practice'), !event.isOwnTeam && event.team.name]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </span>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1 text-xs font-semibold',
+            event.isOpen ? 'text-text-default' : 'text-text-muted',
+          )}
+        >
+          {event.isOpen ? (
+            <Clock aria-hidden="true" className="size-3.5" />
+          ) : (
+            <Lock aria-hidden="true" className="size-3.5" />
+          )}
           {event.isOpen ? t('answerBy', { when: closesAt }) : t('closed')}
         </span>
       </div>
 
-      <div className="grid grid-cols-[4rem_1fr] items-center gap-4 px-4 py-4">
-        <DateTile date={date} tone={isMatch ? 'match' : 'practice'} />
-        <div className="flex min-w-0 flex-col gap-1">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4 px-4 py-4">
+        <DateTile date={toDisplayDate(event.date)} tone={isMatch ? 'match' : 'practice'} />
+        <div className="flex min-w-0 flex-col gap-1.5">
           <h2
             id={headingId}
-            className="font-display text-2xl leading-none font-bold text-balance uppercase"
+            className={cn(
+              'font-display leading-none font-bold text-balance',
+              event.isOwnTeam ? 'text-3xl' : 'text-2xl',
+            )}
           >
             {title}
           </h2>
-          <span className="text-sm text-text-muted">
-            {[event.startTime, place].filter(Boolean).join(' · ')}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-dashed border-border-default px-4 pt-3 pb-4">
-        <div role="group" aria-label={t('yourAnswer')} className="grid grid-cols-2 gap-2.5">
-          <Button
-            size="lg"
-            variant={answer === 'not-going' ? 'outline' : 'primary'}
-            aria-pressed={answer === 'going'}
-            disabled={!event.isOpen}
-            onClick={onGoing}
-          >
-            <AnimatePresence initial={false}>
-              {answer === 'going' && (
-                <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1, transition: POP }}
-                  exit={{ scale: 0 }}
-                  className="inline-flex"
-                >
-                  <Check aria-hidden="true" className="size-5" strokeWidth={3} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-            {tButton('going')}
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            aria-pressed={answer === 'not-going'}
-            disabled={!event.isOpen}
-            onClick={onNotGoing}
-            className={cn(
-              answer === 'not-going' &&
-                'border-status-missed-text bg-status-missed-surface text-status-missed-text hover:bg-status-missed-surface',
+          {detail && <span className="text-sm font-medium text-text-default/90">{detail}</span>}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+            {event.startTime && (
+              <span className="inline-flex items-center gap-1">
+                <Clock aria-hidden="true" className="size-3.5" />
+                {event.startTime}
+              </span>
             )}
-          >
-            <AnimatePresence initial={false}>
-              {answer === 'not-going' && (
-                <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1, transition: POP }}
-                  exit={{ scale: 0 }}
-                  className="inline-flex"
-                >
-                  <X aria-hidden="true" className="size-5" strokeWidth={3} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-            {tButton('notGoing')}
-          </Button>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm font-medium text-status-missed-text">
-            {error}
-          </p>
-        )}
-        <AnimatePresence initial={false}>
-          {answer === 'not-going' && reason && (
-            <motion.p
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden text-sm text-text-muted"
-            >
-              “{reason}”
-            </motion.p>
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="truncate">{place}</span>
+            </span>
+          </span>
+          {isMatch && !event.isOwnTeam && (
+            <span className="text-xs text-text-muted">
+              {t('borrowHint', { team: event.team.name })}
+            </span>
           )}
-        </AnimatePresence>
+        </div>
       </div>
 
-      {event.announcement && (
+      {event.announcement ? (
         <MotionLink
           href={`/squad/${event.id.replace('fixture-', '')}`}
           whileTap={{ scale: 0.98 }}
-          transition={{ duration: 0.15 }}
-          className="flex min-h-14 items-center gap-3 border-t border-border-default bg-surface-raised px-4 py-3 transition-colors duration-150 hover:bg-surface-card"
+          className="flex min-h-14 items-center gap-3 border-t border-border-default bg-accent-match/10 px-4 py-3 transition-colors duration-150 hover:bg-accent-match/15"
         >
           <Users aria-hidden="true" className="size-5 shrink-0 text-accent-match" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-display text-sm font-bold tracking-wider uppercase">
-              {t('squad.announced')}
-            </span>
+            <span className="text-sm font-semibold">{t('squad.announced')}</span>
             <span className="text-sm text-text-muted">
               {t('squad.place', { role: event.announcement.role ?? 'none' })}
             </span>
           </span>
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-text-muted" />
         </MotionLink>
+      ) : (
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          <AnswerControl
+            eventId={event.id}
+            answer={answer}
+            isOpen={event.isOpen}
+            onAnswer={onAnswer}
+            onClear={onClear}
+          />
+          {error && (
+            <p role="alert" className="text-sm font-medium text-status-missed-text">
+              {error}
+            </p>
+          )}
+          <AnimatePresence initial={false}>
+            {answer === 'not-going' && reason && (
+              <motion.p
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden rounded-xl bg-surface-sunken px-3 py-2 text-sm text-text-muted"
+              >
+                “{reason}”
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
       )}
     </article>
   )

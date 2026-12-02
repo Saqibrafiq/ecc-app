@@ -22,7 +22,7 @@ vi.mock('@/features/week', async () => {
     answerDocSchema: actual.answerDocSchema,
     toPracticeEvent: actual.toPracticeEvent,
     getClubSchedule: mocks.schedule,
-    getTeamSeasonPractices: mocks.seasonPractices,
+    getSeasonPractices: mocks.seasonPractices,
   }
 })
 
@@ -188,7 +188,11 @@ describe('loadTickData', () => {
 })
 
 describe('loadTickData: attendance (UC-8)', () => {
-  const SEASON = [{ id: 'practice-6', date: '2026-11-04', isCancelled: false, isRecorded: true }]
+  // Last week's practices of both teams: every member may join either.
+  const SEASON = [
+    { id: 'practice-6', teamId: '1', date: '2026-11-04', isCancelled: false, isRecorded: true },
+    { id: 'practice-5', teamId: '14', date: '2026-11-05', isCancelled: false, isRecorded: true },
+  ]
 
   beforeEach(() => {
     mocks.schedule.mockResolvedValue({
@@ -216,11 +220,11 @@ describe('loadTickData: attendance (UC-8)', () => {
     ]
   })
 
-  it("reads a recorded practice's team: season, attendance, and who is selectable anyway", async () => {
+  it("reads the club's practices, attendance at those that count, and who is selectable anyway", async () => {
     const data = await loadTickData(NOW)
 
     expect(data.recordedPracticeIds).toEqual(new Set(['practice-7']))
-    expect(mocks.seasonPractices).toHaveBeenCalledWith(SERVICE, 1, '2026-01-01')
+    expect(mocks.seasonPractices).toHaveBeenCalledWith(SERVICE, '2026-01-01')
     expect(data.attendance).toEqual([
       {
         teamId: '1',
@@ -234,7 +238,8 @@ describe('loadTickData: attendance (UC-8)', () => {
         selectableAnyway: new Set([102, 103, 104]),
       },
     ])
-    expect(queryOf(callTo('/attendance')).get('where[team][equals]')).toBe('1')
+    // Only the records of the practices that count, both teams', never a whole season's.
+    expect(queryOf(callTo('/attendance')).get('where[practice][in]')).toBe('6,5')
     expect(queryOf(callTo('/fixtures')).get('where[date][less_than]')).toBe(
       '2026-11-09T00:00:00.000Z',
     )

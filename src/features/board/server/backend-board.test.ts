@@ -78,7 +78,7 @@ describe('toBoardSquad', () => {
     const squad = toBoardSquad({ ...data, deadlineDay: 'thursday', exceptionIds: ['4'] })
 
     expect(squad.squad).toHaveLength(12)
-    expect(squad.squad[0]).toEqual({ playerId: '2', role: 'playing', name: 'Ali Shaan' })
+    expect(squad.squad[0]).toMatchObject({ playerId: '2', role: 'playing', name: 'Ali Shaan' })
     expect(squad.squad.at(-1)?.role).toBe('twelfth')
     expect(squad.closesAt).toMatch(/T22:59:59\.999Z$/)
     expect(squad.blocked.map((c) => c.name)).toEqual(['Omar Farooq', 'Usman Khan'])

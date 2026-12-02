@@ -8,6 +8,7 @@ import {
   type TeamPractice,
   TWELFTH_MEN,
 } from '@/domain/club-rules'
+import type { PlayingRole } from '@/shared/ui/role-icon'
 import type { Answer } from '@/features/week'
 
 import type { Candidate } from '../types'
@@ -44,7 +45,12 @@ function compareCandidates(a: Candidate, b: Candidate): number {
 }
 
 export type CandidateInput = {
-  players: readonly { id: string; name: string; isEcc1Eligible: boolean }[]
+  players: readonly {
+    id: string
+    name: string
+    isEcc1Eligible: boolean
+    playingRole?: PlayingRole | null
+  }[]
   answers: ReadonlyMap<string, Answer>
   isFirstTeam: boolean
   practices: readonly TeamPractice[]
@@ -77,6 +83,7 @@ export function buildCandidates(input: CandidateInput): Candidate[] {
       return {
         id: player.id,
         name: player.name,
+        playingRole: player.playingRole ?? null,
         answer: input.answers.get(player.id) ?? null,
         eligibility: getEligibility({
           isFirstTeam: input.isFirstTeam,

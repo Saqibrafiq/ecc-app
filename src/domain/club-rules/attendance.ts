@@ -1,6 +1,6 @@
-import type { LocalDate } from './local-time'
+import { type LocalDate, startOfWeek } from './local-time'
 
-/** R-2: how many practices are looked at, and how many of them a player must have attended. */
+/** R-2: how many practice weeks are looked at, and in how many of them a player must have attended. */
 export const ATTENDANCE_WINDOW = 4
 export const REQUIRED_PRACTICES = 2
 
@@ -29,6 +29,7 @@ export type TeamPractice = {
  */
 export type PracticeOutcome = 'attended' | 'missed' | 'upcoming' | 'unrecorded'
 
+/** One practice week: the practice that speaks for it, and how the week went for the player. */
 export type AttendanceSlot = {
   practice: TeamPractice
   outcome: PracticeOutcome
@@ -42,12 +43,12 @@ export type AttendanceSlot = {
 export type AttendanceStanding = 'met' | 'possible' | 'out'
 
 export type AttendanceStatus = {
-  /** The practices that count for the match, oldest first. */
+  /** The practice weeks that count for the match, oldest first. */
   slots: AttendanceSlot[]
   attended: number
-  /** Practices still open: upcoming or not yet recorded. */
+  /** Weeks still open: a practice to come or not yet recorded. */
   open: number
-  /** Whether the rule applies yet: only once 4 practices of this season count for the match (R-11). */
+  /** Whether the rule applies yet: only once 4 practice weeks of this season count (R-11). */
   isRuleActive: boolean
   /** What the rule asks for: 2 once it applies, otherwise none. */
   required: number
@@ -56,7 +57,7 @@ export type AttendanceStatus = {
 }
 
 export type AttendanceInput = {
-  /** The team's practices (any order); cancelled ones never count (Q-2). */
+  /** The club's practices, every team's (any order); cancelled ones never count (Q-2). */
   practices: readonly TeamPractice[]
   /** Ids of the practices this player attended, including walk-ins. */
   attendedPracticeIds: ReadonlySet<string>
@@ -83,29 +84,71 @@ function getStanding(attended: number, open: number, required: number): Attendan
   return attended + open >= required ? 'possible' : 'out'
 }
 
-/**
- * A player's standing under the attendance rule for one match (R-2): the team's last 4 practices
- * this season, pre-season included, up to and including the practice before the match (Q-9), and
- * how many they attended. The rule applies once there are 4 such practices; before that, nobody
- * needs a minimum (R-11).
- */
-export function getAttendanceStatus({
-  practices,
-  attendedPracticeIds,
-  matchDate,
-  today,
-  seasonStart,
-}: AttendanceInput): AttendanceStatus {
-  const window = practices
-    .filter((p) => !p.isCancelled && p.date >= seasonStart && p.date < matchDate)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, ATTENDANCE_WINDOW)
-    .reverse()
+/** Which practice speaks for its week: attended first, then one still open, then a missed one. */
+const OUTCOME_RANK: Record<PracticeOutcome, number> = {
+  attended: 0,
+  upcoming: 1,
+  unrecorded: 2,
+  missed: 3,
+}
 
-  const slots = window.map((practice) => ({
-    practice,
-    outcome: getOutcome(practice, attendedPracticeIds, today),
-  }))
+/** The club's practices grouped by week (Monday to Sunday), oldest week first. */
+function toWeeks(practices: readonly TeamPractice[]): TeamPractice[][] {
+  const weeks = new Map<LocalDate, TeamPractice[]>()
+  for (const practice of [...practices].sort((a, b) => a.date.localeCompare(b.date))) {
+    const week = startOfWeek(practice.date)
+    weeks.set(week, [...(weeks.get(week) ?? []), practice])
+  }
+  // Sorted by date first, so the weeks come in order.
+  return [...weeks.values()]
+}
+
+type WindowInput = Pick<AttendanceInput, 'practices' | 'matchDate' | 'seasonStart'>
+
+/** The practice weeks that count for a match (R-2, R-11, Q-9), each with its practices. */
+function getCountingWeeks({ practices, matchDate, seasonStart }: WindowInput): TeamPractice[][] {
+  const counted = practices.filter(
+    (practice) =>
+      !practice.isCancelled && practice.date >= seasonStart && practice.date < matchDate,
+  )
+  return toWeeks(counted).slice(-ATTENDANCE_WINDOW)
+}
+
+/**
+ * Every practice in the weeks that count for a match: the only attendance the rule needs, so a
+ * loader can read just these records instead of a whole season's.
+ */
+export function getCountingPracticeIds(input: WindowInput): string[] {
+  return getCountingWeeks(input)
+    .flat()
+    .map((practice) => practice.id)
+}
+
+/**
+ * A week's slot: attended if the player came to any of its practices, open while one is still to
+ * come or unrecorded, missed only when every practice that week was recorded without them.
+ */
+function toSlot(
+  week: readonly TeamPractice[],
+  attended: ReadonlySet<string>,
+  today: LocalDate,
+): AttendanceSlot {
+  return week
+    .map((practice) => ({ practice, outcome: getOutcome(practice, attended, today) }))
+    .reduce((best, slot) => (OUTCOME_RANK[slot.outcome] < OUTCOME_RANK[best.outcome] ? slot : best))
+}
+
+/**
+ * A player's standing under the attendance rule for one match (R-2): the last 4 weeks of this
+ * season in which the club held a practice, pre-season included, up to the practice before the
+ * match (Q-9). Practices are open to every member, so any team's practice counts, and attending
+ * two in one week counts once (club decision, 26 Nov 2026). The rule applies once there are 4 such
+ * weeks; before that, nobody needs a minimum (R-11).
+ */
+export function getAttendanceStatus(input: AttendanceInput): AttendanceStatus {
+  const slots = getCountingWeeks(input).map((week) =>
+    toSlot(week, input.attendedPracticeIds, input.today),
+  )
   const attended = slots.filter((slot) => slot.outcome === 'attended').length
   const open = slots.filter((s) => s.outcome === 'upcoming' || s.outcome === 'unrecorded').length
   const isRuleActive = slots.length === ATTENDANCE_WINDOW

@@ -57,7 +57,8 @@ describe('ProfileView', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeInTheDocument()
     const card = screen.getByRole('region', { name: 'Member' })
     expect(within(card).getByText('Saqib Rafiq')).toBeInTheDocument()
-    expect(within(card).getByText('ECC I · Captain of ECC I')).toBeInTheDocument()
+    expect(within(card).getByText('ECC I')).toBeInTheDocument()
+    expect(within(card).getByText('Captain of ECC I')).toBeInTheDocument()
     expect(within(card).getByText('Player record: Saqib Rafiq')).toBeInTheDocument()
     expect(screen.getByText('saqib@example.com')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
@@ -66,13 +67,19 @@ describe('ProfileView', () => {
   })
 
   it.each<[Partial<Profile>, string]>([
-    [{ role: 'admin', captainOfName: null }, 'ECC I · Board'],
-    [{ role: 'player', captainOfName: null }, 'ECC I · Player'],
+    [{ role: 'admin', captainOfName: null }, 'Board'],
+    [{ role: 'player', captainOfName: null }, 'Player'],
     [{ role: 'captain', captainOfName: null, teamName: null }, 'Captain'],
-  ])('names the role %#', (profile, line) => {
+  ])('names the role %#', (profile, role) => {
     render(profile)
 
-    expect(screen.getByText(line)).toBeInTheDocument()
+    expect(screen.getByText(role)).toBeInTheDocument()
+  })
+
+  it('shows no team chip for a member without a team', () => {
+    render({ role: 'captain', captainOfName: null, teamName: null })
+
+    expect(screen.queryByText('ECC I')).not.toBeInTheDocument()
   })
 
   it('tells a member whose account is not linked yet', () => {

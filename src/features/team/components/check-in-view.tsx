@@ -188,9 +188,9 @@ export function CheckInView({ checkIn, isPreview, saveCheckIn }: CheckInViewProp
           save()
         }}
       >
-        <fieldset className="flex flex-col gap-4 rounded-2xl border border-border-default bg-surface-card py-4">
+        <fieldset className="flex flex-col gap-4 surface-card py-4">
           <legend className="sr-only">{t('checkIn.legend')}</legend>
-          <p aria-hidden="true" className="px-4 font-display text-xl font-bold uppercase">
+          <p aria-hidden="true" className="px-4 font-display text-xl font-bold">
             {t('checkIn.legend')}
           </p>
           <PlayerGroup
@@ -223,7 +223,7 @@ export function CheckInView({ checkIn, isPreview, saveCheckIn }: CheckInViewProp
             </p>
           )}
           <div className="flex items-center justify-between gap-3">
-            <span aria-live="polite" className="font-display text-lg font-bold uppercase">
+            <span aria-live="polite" className="font-display text-lg font-bold">
               {t('checkIn.count', { count: present.size })}
             </span>
             <Button type="submit" disabled={isSaving}>

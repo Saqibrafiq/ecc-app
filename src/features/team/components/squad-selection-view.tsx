@@ -1,5 +1,6 @@
 'use client'
 
+import { UserSearch } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
@@ -151,9 +152,18 @@ export function SquadSelectionView({ selection, isPreview, submitSquad }: SquadS
       </div>
 
       <section aria-labelledby="squad-candidates" className="flex flex-col gap-2">
-        <h2 id="squad-candidates" className="font-display text-xl font-bold uppercase">
+        <h2 id="squad-candidates" className="font-display text-xl font-bold">
           {t('squad.list')}
         </h2>
+        {candidates.length === 0 && (
+          <div className="flex flex-col items-center gap-2 surface-card px-6 py-8 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-accent-practice/15">
+              <UserSearch aria-hidden="true" className="size-6 text-accent-practice" />
+            </span>
+            <p className="font-semibold">{t('squad.empty.title')}</p>
+            <p className="text-sm text-text-muted">{t('squad.empty.text')}</p>
+          </div>
+        )}
         <ul className="flex flex-col gap-2">
           {candidates.map((candidate) => {
             const position = xi.indexOf(candidate.id)

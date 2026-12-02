@@ -35,9 +35,7 @@ export function ScreenHeader({ eyebrow, title, back, previewNote, children }: Sc
         <span className="font-display text-sm font-semibold tracking-[0.2em] text-accent-match uppercase">
           {eyebrow}
         </span>
-        <h1 className="font-display text-4xl leading-none font-bold text-balance uppercase">
-          {title}
-        </h1>
+        <h1 className="font-display text-4xl leading-none font-bold text-balance">{title}</h1>
       </div>
       {children}
     </header>

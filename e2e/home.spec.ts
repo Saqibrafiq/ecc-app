@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { AxeBuilder } from './axe'
 
 test.describe('your week', () => {
   test('shows the week to answer, in English by default', async ({ page }) => {

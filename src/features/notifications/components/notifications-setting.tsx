@@ -68,7 +68,7 @@ function Card({ isOn, labelId, helpId, help, control, children }: CardProps) {
   const t = useTranslations('notifications')
   const Icon = isOn ? BellRing : BellOff
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+    <div className="flex flex-col gap-3 surface-card p-4">
       <div className="flex items-center gap-3">
         <Icon aria-hidden="true" className="size-5 shrink-0 text-accent-practice" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

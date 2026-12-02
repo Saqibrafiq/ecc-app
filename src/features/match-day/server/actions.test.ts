@@ -35,7 +35,8 @@ vi.mock('./backend-match-day', () => ({ loadMatchDay: mocks.load }))
 import type * as BackendClient from '@/shared/backend/client'
 
 const { BackendError } = await import('@/shared/backend/client')
-const { recordNoShowsAction, uploadSignedSheetAction } = await import('./actions')
+const { deleteSignedSheetAction, recordNoShowsAction, uploadSignedSheetAction } =
+  await import('./actions')
 
 function form(file: File | null = new File(['photo'], 'sheet.jpg', { type: 'image/jpeg' })) {
   const data = new FormData()
@@ -50,6 +51,60 @@ beforeEach(() => {
   mocks.load.mockResolvedValue({ kind: 'ready', data: { teamId: 1, signedSheet: null } })
   mocks.upload.mockResolvedValue({})
   mocks.request.mockResolvedValue({})
+})
+
+describe('deleteSignedSheetAction', () => {
+  const withSheet = () =>
+    mocks.load.mockResolvedValue({
+      kind: 'ready',
+      data: { teamId: 1, signedSheet: { id: 5, filename: 'wrong.jpg' } },
+    })
+
+  it("removes the match's photo as the captain, so a wrong one need not stay", async () => {
+    withSheet()
+
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({ status: 'deleted' })
+    expect(mocks.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'DELETE',
+        path: '/match-sheets/5',
+        auth: { as: 'member', token: 'jwt' },
+      }),
+    )
+  })
+
+  it('counts a photo that is already gone as removed', async () => {
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({ status: 'deleted' })
+    expect(mocks.request).not.toHaveBeenCalled()
+  })
+
+  it('refuses bad input, a stranger, a match without an approved squad, and says when it fails', async () => {
+    await expect(deleteSignedSheetAction({ fixtureId: 'x' })).resolves.toEqual({
+      status: 'invalid',
+    })
+
+    mocks.load.mockResolvedValueOnce({ kind: 'not-approved' })
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({ status: 'invalid' })
+    mocks.load.mockResolvedValueOnce(null)
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({ status: 'invalid' })
+
+    withSheet()
+    mocks.request.mockRejectedValueOnce(new BackendError(403, 'Forbidden'))
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({
+      status: 'unauthorized',
+    })
+    mocks.request.mockRejectedValueOnce(new Error('down'))
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({ status: 'error' })
+    expect(mocks.logError).toHaveBeenCalledWith(
+      'Deleting a signed match sheet failed',
+      expect.any(Error),
+    )
+
+    mocks.access = { kind: 'not-captain' }
+    await expect(deleteSignedSheetAction({ fixtureId: 60 })).resolves.toEqual({
+      status: 'unauthorized',
+    })
+  })
 })
 
 describe('uploadSignedSheetAction', () => {

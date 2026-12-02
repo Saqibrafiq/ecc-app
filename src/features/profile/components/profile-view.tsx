@@ -1,8 +1,9 @@
 import { useTranslations } from 'next-intl'
+import { BadgeCheck, Mail, Shield, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { signOutAction } from '@/features/auth'
-import { getInitials } from '@/shared/lib/initials'
+import { Stagger } from '@/shared/ui/stagger'
 import { ScreenHeader } from '@/shared/ui/screen-header'
 
 import type { ProfileResult } from '../server/queries'
@@ -46,34 +47,33 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
   const role = useRoleLabel(profile)
 
   return (
-    <div className="flex flex-col gap-6">
+    <Stagger className="flex flex-col gap-6">
       <ScreenHeader
         eyebrow={t('eyebrow')}
         title={t('title')}
         previewNote={isPreview ? t('preview') : undefined}
       />
 
-      <section
-        aria-label={t('card')}
-        className="flex items-center gap-4 overflow-hidden rounded-2xl border border-border-default bg-surface-card p-4"
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-match font-display text-2xl font-bold text-text-on-accent"
-        >
-          {getInitials(profile.name)}
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="font-display text-2xl leading-tight font-bold text-balance uppercase">
-            {profile.name}
-          </p>
-          <p className="font-semibold text-accent-match">
-            {[profile.teamName, role].filter(Boolean).join(' · ')}
-          </p>
-          <p className="text-sm text-text-muted">
-            {profile.playerName ? t('player', { name: profile.playerName }) : t('unlinked')}
-          </p>
+      <section aria-label={t('card')} className="flex flex-col gap-3 surface-card p-5">
+        <p className="font-display text-3xl leading-tight font-bold text-balance">{profile.name}</p>
+        <div className="flex flex-wrap gap-2">
+          {profile.teamName && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-match/15 px-3 py-1 text-sm font-semibold text-accent-match">
+              <Shield aria-hidden="true" className="size-4" />
+              {profile.teamName}
+            </span>
+          )}
+          {role && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-practice/15 px-3 py-1 text-sm font-semibold text-accent-practice">
+              <BadgeCheck aria-hidden="true" className="size-4" />
+              {role}
+            </span>
+          )}
         </div>
+        <p className="inline-flex items-center gap-2 text-sm text-text-muted">
+          <UserRound aria-hidden="true" className="size-4 shrink-0" />
+          {profile.playerName ? t('player', { name: profile.playerName }) : t('unlinked')}
+        </p>
       </section>
 
       <Section id="profile-language" title={t('language.title')}>
@@ -85,16 +85,17 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
       </Section>
 
       <Section id="profile-account" title={t('account.title')}>
-        <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
-          <p className="flex flex-col">
-            <span className="text-xs font-bold tracking-wide text-text-muted uppercase">
-              {t('account.email')}
+        <div className="flex flex-col gap-3 surface-card p-4">
+          <p className="flex items-start gap-3">
+            <Mail aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-text-muted" />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs font-semibold text-text-muted">{t('account.email')}</span>
+              <span className="break-all">{profile.email}</span>
             </span>
-            <span className="break-all">{profile.email}</span>
           </p>
           {!isPreview && <SignOutForm signOut={signOutAction} label={t('account.signOut')} />}
         </div>
       </Section>
-    </div>
+    </Stagger>
   )
 }

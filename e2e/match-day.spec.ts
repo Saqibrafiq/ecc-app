@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { AxeBuilder } from './axe'
 
 /** A 1×1 PNG, standing in for a phone photo of the signed sheet. */
 const PIXEL = Buffer.from(
@@ -21,6 +22,8 @@ test.describe('match day', () => {
 
   test('takes a photo of the signed sheet', async ({ page }) => {
     await page.goto('/team/match-day/201')
+    // The file input only reacts once the page has hydrated; a file set earlier is lost.
+    await page.waitForLoadState('networkidle')
 
     await page
       .getByLabel('Upload photo')

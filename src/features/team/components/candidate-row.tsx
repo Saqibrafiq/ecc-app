@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 
 import type { SquadPick } from '@/domain/club-rules'
 import { cn } from '@/shared/lib/cn'
+import { RoleIcon } from '@/shared/ui/role-icon'
 
 import type { Candidate } from '../types'
 
@@ -58,6 +59,7 @@ export function CandidateRow({
   onToggle,
 }: CandidateRowProps) {
   const t = useTranslations('team.squad')
+  const tRoles = useTranslations('roles')
   const { eligibility, attendance } = candidate
   const isBlocked = eligibility.verdict === 'not-selectable'
 
@@ -82,7 +84,10 @@ export function CandidateRow({
           pick
             ? 'border-accent-match bg-accent-match/10'
             : 'border-border-default bg-surface-card hover:bg-surface-raised',
-          isDisabled && !pick && 'cursor-not-allowed opacity-60 hover:bg-surface-card',
+          // Blocked: quieter and dashed, but the name and the reason stay readable (no fading).
+          isDisabled &&
+            !pick &&
+            'cursor-not-allowed border-dashed bg-surface-sunken/60 hover:bg-surface-sunken/60',
           isDisabled && pick && 'cursor-default',
         )}
       >
@@ -104,6 +109,11 @@ export function CandidateRow({
         {pick && (
           <span className="shrink-0 text-xs font-bold tracking-wide text-accent-match uppercase">
             {t(`role.${pick.role}`)}
+          </span>
+        )}
+        {candidate.playingRole && (
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-accent-practice">
+            <RoleIcon kind={candidate.playingRole} label={tRoles(candidate.playingRole)} />
           </span>
         )}
       </motion.button>

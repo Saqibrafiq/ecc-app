@@ -9,7 +9,7 @@ import { logError } from '@/shared/lib/log'
 
 import { areSelected, MAX_NO_SHOWS } from '../domain/no-shows'
 import { MAX_SHEET_BYTES, SHEET_TYPES } from '../domain/signed-sheet'
-import type { NoShowsOutcome, SignedSheetOutcome } from '../types'
+import type { DeleteSheetOutcome, NoShowsOutcome, SignedSheetOutcome } from '../types'
 import { loadMatchDay } from './backend-match-day'
 
 const formSchema = z.object({
@@ -56,6 +56,40 @@ export async function uploadSignedSheetAction(
   } catch (error) {
     if (isAccessError(error)) return { status: 'unauthorized' }
     logError('Uploading a signed match sheet failed', error)
+    return { status: 'error' }
+  }
+}
+
+const deleteSchema = z.object({ fixtureId: z.number().int().positive() })
+
+/**
+ * Removes the photo of the signed sheet, as the team's captain or an admin: a wrong photo should not
+ * stay until a new one replaces it (UC-22). Nothing left to remove counts as removed.
+ */
+export async function deleteSignedSheetAction(
+  input: unknown,
+): Promise<{ status: DeleteSheetOutcome }> {
+  const parsed = deleteSchema.safeParse(input)
+  if (!parsed.success) return { status: 'invalid' }
+  const access = await getTeamAccess()
+  if (access.kind !== 'allowed') return { status: 'unauthorized' }
+
+  try {
+    const load = await loadMatchDay(access.actor, parsed.data.fixtureId, getNow())
+    if (!load || load.kind === 'not-approved') return { status: 'invalid' }
+    const existing = load.data.signedSheet
+    if (existing) {
+      await backendRequest({
+        method: 'DELETE',
+        path: `/match-sheets/${String(existing.id)}`,
+        auth: { as: 'member', token: access.actor.token },
+        schema: z.unknown(),
+      })
+    }
+    return { status: 'deleted' }
+  } catch (error) {
+    if (isAccessError(error)) return { status: 'unauthorized' }
+    logError('Deleting a signed match sheet failed', error)
     return { status: 'error' }
   }
 }

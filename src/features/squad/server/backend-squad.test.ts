@@ -49,7 +49,7 @@ beforeEach(() => {
     '/players': {
       docs: [
         { id: 7, name: 'Ali Shaan' },
-        { id: 52, name: 'Saqib Rafiq' },
+        { id: 52, name: 'Saqib Rafiq', playingRole: 'all-rounder' },
       ],
     },
   }
@@ -73,8 +73,14 @@ describe('loadTeamSheet', () => {
         fixtureId: 60,
         match: expect.objectContaining({ id: 'fixture-60', opponent: 'NCC-I' }) as unknown,
         players: [
-          { playerId: '52', name: 'Saqib Rafiq', role: 'playing', isViewer: true },
-          { playerId: '7', name: 'Ali Shaan', role: 'twelfth', isViewer: false },
+          {
+            playerId: '52',
+            name: 'Saqib Rafiq',
+            role: 'playing',
+            playingRole: 'all-rounder',
+            isViewer: true,
+          },
+          { playerId: '7', name: 'Ali Shaan', role: 'twelfth', playingRole: null, isViewer: false },
         ],
       },
     })

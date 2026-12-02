@@ -2,18 +2,12 @@ import 'server-only'
 
 import { z } from 'zod'
 
-import {
-  addDays,
-  getLocalDate,
-  type LocalDate,
-  planPractices,
-  type TeamPractice,
-} from '@/domain/club-rules'
+import { addDays, getLocalDate, type LocalDate, planPractices } from '@/domain/club-rules'
 import { type BackendAuth, backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf } from '@/shared/backend/schemas'
 
-import type { ScheduledEvent, Team } from '../types'
+import type { ScheduledEvent, SeasonPractice, Team } from '../types'
 import {
   fixtureDocSchema,
   type PracticeDoc,
@@ -115,15 +109,16 @@ export async function getClubSchedule(auth: BackendAuth, monday: LocalDate): Pro
   return { teams, matches, practices }
 }
 
-/** A team's practices this season, for the attendance rule (R-11). */
-export async function getTeamSeasonPractices(
+/**
+ * Every team's practices this season, for the attendance rule (R-2, R-11): practices are open to
+ * every member, so any of them counts.
+ */
+export async function getSeasonPractices(
   auth: BackendAuth,
-  teamId: number,
   seasonStart: LocalDate,
-): Promise<TeamPractice[]> {
+): Promise<SeasonPractice[]> {
   const { docs } = await backendRequest({
     path: `/practice-sessions${toQuery({
-      'where[team][equals]': String(teamId),
       'where[date][greater_than_equal]': dayStart(seasonStart),
       depth: '0',
     })}`,
