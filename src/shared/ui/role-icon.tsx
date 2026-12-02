@@ -13,12 +13,15 @@ export type RoleIconProps = {
   className?: string
 }
 
-/** A cricket bat: blade and handle. */
+/** A cricket bat at an angle: a wide blade with a rounded toe, a thin handle and its grip. */
 function Bat(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...props}>
-      <path d="M13 4l7 7-8.5 8.5a2.1 2.1 0 0 1-3 0l-4-4a2.1 2.1 0 0 1 0-3z" />
-      <path d="M6.6 17.4 3 21" />
+      <g transform="rotate(45 12 12)">
+        <rect x="9" y="8.5" width="6" height="14" rx="2.5" />
+        <path d="M12 8.5V1.5" />
+        <path d="M10.75 4h2.5" />
+      </g>
     </svg>
   )
 }
@@ -38,8 +41,10 @@ function Ball(props: SVGProps<SVGSVGElement>) {
 function BatAndBall(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...props}>
-      <path d="M10 2.5l5 5-6.2 6.2a1.6 1.6 0 0 1-2.2 0l-2.8-2.8a1.6 1.6 0 0 1 0-2.2z" />
-      <path d="M5 15 2.5 17.5" />
+      <g transform="rotate(45 8.5 9.5)">
+        <rect x="6.5" y="7" width="4" height="10" rx="1.75" />
+        <path d="M8.5 7V2" />
+      </g>
       <circle cx="17" cy="17" r="4.5" />
       <path d="M15.2 13c.8 1.2 1.2 2.5 1.2 4s-.4 2.8-1.2 4" />
     </svg>
