@@ -92,12 +92,16 @@ const OUTCOME_RANK: Record<PracticeOutcome, number> = {
   missed: 3,
 }
 
+/** A week's practices: a week exists only because a practice took place in it. */
+type PracticeWeek = readonly [TeamPractice, ...TeamPractice[]]
+
 /** The club's practices grouped by week (Monday to Sunday), oldest week first. */
-function toWeeks(practices: readonly TeamPractice[]): TeamPractice[][] {
-  const weeks = new Map<LocalDate, TeamPractice[]>()
+function toWeeks(practices: readonly TeamPractice[]): PracticeWeek[] {
+  const weeks = new Map<LocalDate, PracticeWeek>()
   for (const practice of [...practices].sort((a, b) => a.date.localeCompare(b.date))) {
     const week = startOfWeek(practice.date)
-    weeks.set(week, [...(weeks.get(week) ?? []), practice])
+    const earlier = weeks.get(week)
+    weeks.set(week, earlier ? [...earlier, practice] : [practice])
   }
   // Sorted by date first, so the weeks come in order.
   return [...weeks.values()]
@@ -106,7 +110,7 @@ function toWeeks(practices: readonly TeamPractice[]): TeamPractice[][] {
 type WindowInput = Pick<AttendanceInput, 'practices' | 'matchDate' | 'seasonStart'>
 
 /** The practice weeks that count for a match (R-2, R-11, Q-9), each with its practices. */
-function getCountingWeeks({ practices, matchDate, seasonStart }: WindowInput): TeamPractice[][] {
+function getCountingWeeks({ practices, matchDate, seasonStart }: WindowInput): PracticeWeek[] {
   const counted = practices.filter(
     (practice) =>
       !practice.isCancelled && practice.date >= seasonStart && practice.date < matchDate,
@@ -129,13 +133,21 @@ export function getCountingPracticeIds(input: WindowInput): string[] {
  * come or unrecorded, missed only when every practice that week was recorded without them.
  */
 function toSlot(
-  week: readonly TeamPractice[],
+  week: PracticeWeek,
   attended: ReadonlySet<string>,
   today: LocalDate,
 ): AttendanceSlot {
-  return week
-    .map((practice) => ({ practice, outcome: getOutcome(practice, attended, today) }))
-    .reduce((best, slot) => (OUTCOME_RANK[slot.outcome] < OUTCOME_RANK[best.outcome] ? slot : best))
+  const slotOf = (practice: TeamPractice) => ({
+    practice,
+    outcome: getOutcome(practice, attended, today),
+  })
+  const [first, ...rest] = week
+  return rest
+    .map(slotOf)
+    .reduce(
+      (best, slot) => (OUTCOME_RANK[slot.outcome] < OUTCOME_RANK[best.outcome] ? slot : best),
+      slotOf(first),
+    )
 }
 
 /**
