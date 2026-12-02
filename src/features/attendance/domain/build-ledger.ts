@@ -2,7 +2,9 @@ import {
   getAttendanceStatus,
   getAwayAvailabilityTarget,
   getCaptainAvailabilityTarget,
+  getPracticeDate,
   type LocalDate,
+  startOfWeek,
   type TeamPractice,
 } from '@/domain/club-rules'
 import type { Answer, SeasonPractice, Team } from '@/features/week'
@@ -16,7 +18,7 @@ import type {
   LedgerTarget,
 } from '../types'
 
-/** One of the team's matches this season, with the member's answer. */
+/** One of the squad's matches this season, with the member's answer. */
 export type LedgerMatch = {
   date: LocalDate
   isHome: boolean
@@ -26,11 +28,12 @@ export type LedgerMatch = {
 }
 
 export type LedgerInput = {
-  team: Team
+  /** The member's season squad, named by its competition (ADR-0008). */
+  squad: Team
   now: Date
   today: LocalDate
   seasonStart: LocalDate
-  /** Every team's practices this season: practices are open to every member. */
+  /** The club's practices this season: practices are open to every member. */
   practices: readonly SeasonPractice[]
   attendedPracticeIds: ReadonlySet<string>
   /** The member's correction requests by the app's practice id ("practice-5"). */
@@ -109,7 +112,7 @@ function getTargets(input: LedgerInput): LedgerTarget[] {
 }
 
 /**
- * A member's season from the club rules (UC-7, UC-20): the attendance standing for the team's next
+ * A member's season from the club rules (UC-7, UC-20): the attendance standing for the squad's next
  * match (R-2, R-11), the availability targets (R-15) and every practice with its outcome and any
  * correction request (UC-18).
  */
@@ -127,7 +130,7 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
   })
 
   return {
-    team: input.team,
+    squad: input.squad,
     season: input.seasonStart.slice(0, 4),
     standing: {
       slots: status.slots.map(({ practice, outcome }) => ({
@@ -143,15 +146,27 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
       matchDate,
     },
     targets: getTargets(input),
-    // The member's own team's practices, and any other practice they joined.
-    months: toMonths(
-      input.practices
-        .filter((practice) => practice.date >= input.seasonStart)
-        .filter(
-          (practice) =>
-            practice.teamId === input.team.id || input.attendedPracticeIds.has(practice.id),
-        )
-        .map((practice) => toPractice(practice, input)),
-    ),
+    months: toMonths(getListedPractices(input).map((practice) => toPractice(practice, input))),
   }
+}
+
+/**
+ * The practices a member's season lists, one practice week at a time (ADR-0008): the ones they
+ * attended; in a week they attended none, the practice that prepares their squad's match (R-1),
+ * or else the week's first. Either day counts for the week (R-2), so a missed week shows once.
+ */
+function getListedPractices(input: LedgerInput): TeamPractice[] {
+  const ownDates = new Set(input.matches.flatMap((match) => getPracticeDate(match.date) ?? []))
+  const weeks = new Map<LocalDate, TeamPractice[]>()
+  for (const practice of input.practices) {
+    if (practice.date < input.seasonStart) continue
+    const monday = startOfWeek(practice.date)
+    weeks.set(monday, [...(weeks.get(monday) ?? []), practice])
+  }
+  return [...weeks.values()].flatMap((week) => {
+    const attended = week.filter((practice) => input.attendedPracticeIds.has(practice.id))
+    if (attended.length > 0) return attended
+    const listed = week.find((practice) => ownDates.has(practice.date)) ?? week[0]
+    return listed ? [listed] : []
+  })
 }

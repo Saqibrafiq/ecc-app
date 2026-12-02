@@ -74,7 +74,7 @@ The same tick also runs straight after a change (ADR-0004, amendment): when a ca
 
 ## 6.3 Captain checks in a practice and selects the squad
 
-The captain works as themselves: the website's access rules check every write is for their own team, and a guard lets a captain only submit a squad, never approve or change it after submitting: only the Board reopens it (ADR-0024 in the website).
+The captain works as themselves: the website's access rules check every selection is for the season squad they lead, and any captain may check in the club's practices (ADR-0008); a guard lets a captain only submit a squad, never approve or change it after submitting: only the Board reopens it (ADR-0024 in the website).
 
 ```mermaid
 sequenceDiagram

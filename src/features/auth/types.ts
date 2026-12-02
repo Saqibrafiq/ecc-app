@@ -8,6 +8,4 @@ export type Member = {
   role: Role
   /** The player record this account belongs to; `null` until the Board links it. */
   playerId: number | null
-  /** The team a captain leads. */
-  captainOfTeamId: number | null
 }

@@ -2,7 +2,7 @@ import { getLocalDate } from '@/domain/club-rules'
 import type { ScheduledEvent } from '@/features/week'
 
 import type { DueNotification, SquadState, TickInput } from '../types'
-import { captainsOf, players } from './recipients'
+import { captainsOf, players, squadOf } from './recipients'
 
 /** One step of a squad (submitted, returned, approved), versioned by when its status changed. */
 type Step = { match: ScheduledEvent; version: string }
@@ -24,7 +24,7 @@ function toBoard(input: TickInput, step: Step): DueNotification[] {
 
 /** UC-11: a squad the Board sent back goes to its captain, who reads the note in the app. */
 function toCaptains(input: TickInput, step: Step): DueNotification[] {
-  return captainsOf(input.members, step.match.team.id).map((captain) => ({
+  return captainsOf(input.members, squadOf(step.match)).map((captain) => ({
     kind: 'returned',
     key: keyOf('returned', step, captain.userId),
     userId: captain.userId,

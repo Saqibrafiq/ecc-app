@@ -33,7 +33,6 @@ const MEMBER: Member = {
   name: 'Saqib Rafiq',
   role: 'admin',
   playerId: 52,
-  captainOfTeamId: null,
 }
 
 beforeEach(() => {
@@ -52,7 +51,11 @@ describe('getMySeason', () => {
     expect(result).toMatchObject({ kind: 'season', isPreview: true })
     if (result.kind !== 'season') throw new Error('expected a season')
     expect(result.season.nextDate).toBe('2026-11-14')
-    expect(result.season.record).toMatchObject({ team: { name: 'ECC I' }, played: 4, won: 3 })
+    expect(result.season.record).toMatchObject({
+      squad: { name: 'DCB-Bundesliga Südost' },
+      played: 4,
+      won: 3,
+    })
     expect(mocks.backendSeason).not.toHaveBeenCalled()
   })
 

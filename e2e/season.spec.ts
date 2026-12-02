@@ -29,7 +29,7 @@ test.describe('the season schedule', () => {
       page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Week' }),
     ).toHaveAttribute('aria-current', 'page')
     await expect(
-      page.getByText('ECC I: 4 played · 3 won · 1 lost · 2 matches to come'),
+      page.getByText('DCB-Bundesliga Südost: 4 played · 3 won · 1 lost · 2 matches to come'),
     ).toBeVisible()
 
     const next = page.getByRole('heading', { level: 3, name: /Next$/ })

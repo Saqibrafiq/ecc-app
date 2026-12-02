@@ -20,6 +20,11 @@ vi.mock('@/features/week', async () => {
   const actual = await vi.importActual<typeof Week>('@/features/week')
   return {
     answerDocSchema: actual.answerDocSchema,
+    findPlayerSquad: actual.findPlayerSquad,
+    getLedSquadIds: actual.getLedSquadIds,
+    getPracticeTeam: actual.getPracticeTeam,
+    getSeason: actual.getSeason,
+    getSeasonSquads: actual.getSeasonSquads,
     toPracticeEvent: actual.toPracticeEvent,
     getClubSchedule: mocks.schedule,
     getSeasonPractices: mocks.seasonPractices,
@@ -39,6 +44,7 @@ const MATCH = {
   id: 'fixture-60',
   kind: 'match',
   team: ECC_I,
+  squad: { id: '3', name: 'BCV Regionalliga Bayern' },
   date: '2026-11-14',
   startTime: '11:00',
   ground: 'Nürnberg',
@@ -65,7 +71,12 @@ beforeEach(() => {
   mocks.schedule.mockResolvedValue({
     teams: new Map([[1, ECC_I]]),
     matches: [MATCH],
-    practices: [practice(7), practice(8, { isCancelled: true }), practice(9, { team: 99 })],
+    practices: [
+      practice(7),
+      practice(8, { isCancelled: true }),
+      // The club's practice, without a team (ADR-0008).
+      practice(9, { team: null, date: '2026-11-12T12:00:00.000Z' }),
+    ],
   })
   mocks.seasonPractices.mockReset()
   mocks.seasonPractices.mockResolvedValue([])
@@ -80,10 +91,27 @@ beforeEach(() => {
       },
     ],
     '/users': [
-      { id: 1, role: 'captain', captainOf: 1, player: { id: 101, squadTeam: 1 } },
-      { id: 2, role: 'player', captainOf: null, player: { id: 102, squadTeam: { id: 1 } } },
-      { id: 3, role: 'admin', captainOf: 1, player: null },
-      { id: 4, role: 'captain', captainOf: null, player: { id: 104, squadTeam: null } },
+      { id: 1, role: 'captain', player: 101 },
+      { id: 2, role: 'player', player: 102 },
+      { id: 3, role: 'admin', player: null },
+      { id: 4, role: 'player', player: 104 },
+      { id: 5, role: 'captain', player: 105 },
+    ],
+    // This season's squads (ADR-0008); last season's never count.
+    '/season-squads': [
+      {
+        competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' },
+        players: [101, 102],
+        captain: 101,
+      },
+      {
+        competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' },
+        players: [104, 106],
+        captain: 106,
+        viceCaptain: 104,
+        isViceCaptainStandingIn: true,
+      },
+      { competition: { id: 1, name: 'Old', season: '2025' }, players: [105], captain: 105 },
     ],
     '/availability-responses': [
       { id: 1, player: 101, fixture: 60, practice: null, response: 'going' },
@@ -113,20 +141,23 @@ describe('loadTickData', () => {
 
     expect(mocks.schedule).toHaveBeenCalledWith(SERVICE, '2026-11-09')
     expect(callTo('/users')?.auth).toEqual(SERVICE)
-    expect(data.events.map((event) => event.id)).toEqual(['fixture-60', 'practice-7'])
+    expect(callTo('/season-squads')?.auth).toEqual(SERVICE)
+    expect(data.events.map((event) => event.id)).toEqual(['fixture-60', 'practice-7', 'practice-9'])
+    expect(data.events[2]?.team).toEqual({ id: 'club', name: 'ECC' })
     expect(data.events[0]).toMatchObject({ deadlineDay: 'wednesday' })
   })
 
-  it('knows every member, their team, the team a captain leads and the Board', async () => {
+  it('knows every member, their season squad, the squads they lead and the Board', async () => {
     const data = await loadTickData(NOW)
 
     expect(data.members).toEqual([
-      { userId: 1, playerId: 101, teamId: '1', captainOfTeamId: '1', isBoard: false },
-      { userId: 2, playerId: 102, teamId: '1', captainOfTeamId: null, isBoard: false },
-      // Only a captain leads a team; an admin's old captainOf does not count.
-      { userId: 3, playerId: null, teamId: null, captainOfTeamId: null, isBoard: true },
-      // A captain the Board has not yet given a team leads none.
-      { userId: 4, playerId: 104, teamId: null, captainOfTeamId: null, isBoard: false },
+      { userId: 1, playerId: 101, squadId: '3', ledSquadIds: ['3'], isBoard: false },
+      { userId: 2, playerId: 102, squadId: '3', ledSquadIds: [], isBoard: false },
+      { userId: 3, playerId: null, squadId: null, ledSquadIds: [], isBoard: true },
+      // A vice-captain leads while the Board has them stand in.
+      { userId: 4, playerId: 104, squadId: '4', ledSquadIds: ['4'], isBoard: false },
+      // Captain of last season's squad only: no squad, and nothing to lead, this season.
+      { userId: 5, playerId: 105, squadId: null, ledSquadIds: [], isBoard: false },
     ])
   })
 
@@ -154,7 +185,7 @@ describe('loadTickData', () => {
       },
     ])
     expect(queryOf(callTo('/availability-responses')).get('where[or][0][fixture][in]')).toBe('60')
-    expect(queryOf(callTo('/availability-responses')).get('where[or][1][practice][in]')).toBe('7')
+    expect(queryOf(callTo('/availability-responses')).get('where[or][1][practice][in]')).toBe('7,9')
   })
 
   it('reads a squad without a stamp or picks, and asks only for the kinds of events there are', async () => {
@@ -188,7 +219,7 @@ describe('loadTickData', () => {
 })
 
 describe('loadTickData: attendance (UC-8)', () => {
-  // Last week's practices of both teams: every member may join either.
+  // Last week's practices: every member may join either.
   const SEASON = [
     { id: 'practice-6', teamId: '1', date: '2026-11-04', isCancelled: false, isRecorded: true },
     { id: 'practice-5', teamId: '14', date: '2026-11-05', isCancelled: false, isRecorded: true },
@@ -225,9 +256,10 @@ describe('loadTickData: attendance (UC-8)', () => {
 
     expect(data.recordedPracticeIds).toEqual(new Set(['practice-7']))
     expect(mocks.seasonPractices).toHaveBeenCalledWith(SERVICE, '2026-01-01')
+    // Wednesday's practice prepares Saturday's match: competition 3's squad (R-1).
     expect(data.attendance).toEqual([
       {
-        teamId: '1',
+        squadId: '3',
         seasonStart: '2026-01-01',
         practices: SEASON,
         attended: new Map([
@@ -238,11 +270,13 @@ describe('loadTickData: attendance (UC-8)', () => {
         selectableAnyway: new Set([102, 103, 104]),
       },
     ])
-    // Only the records of the practices that count, both teams', never a whole season's.
+    // Only the records of the practices that count, never a whole season's.
     expect(queryOf(callTo('/attendance')).get('where[practice][in]')).toBe('6,5')
+    // The squad's previous match: its competition's, before this week.
     expect(queryOf(callTo('/fixtures')).get('where[date][less_than]')).toBe(
       '2026-11-09T00:00:00.000Z',
     )
+    expect(queryOf(callTo('/fixtures')).get('where[competition][equals]')).toBe('3')
   })
 
   it('carries nobody over from a squad never announced, or without a previous match', async () => {
@@ -258,6 +292,17 @@ describe('loadTickData: attendance (UC-8)', () => {
     responses['/squads'] = [{ fixture: 59, status: 'approved', deadlineDay: 'tuesday' }]
 
     expect((await loadTickData(NOW)).attendance[0]?.selectableAnyway).toEqual(new Set())
+  })
+
+  it('reads no attendance when the recorded practice prepares no match', async () => {
+    mocks.schedule.mockResolvedValueOnce({
+      teams: new Map([[1, ECC_I]]),
+      matches: [MATCH],
+      practices: [practice(9, { team: null, date: '2026-11-12T12:00:00.000Z', isRecorded: true })],
+    })
+
+    expect((await loadTickData(NOW)).attendance).toEqual([])
+    expect(callTo('/attendance')).toBeUndefined()
   })
 
   it('reads no attendance while no practice of the week is recorded', async () => {

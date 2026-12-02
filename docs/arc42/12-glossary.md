@@ -15,8 +15,8 @@
 | Correction request | Korrekturanfrage          | A player's request to be marked present at a practice they were recorded absent from; the captain or the Board decides. |
 | Attendance rule    | Trainingsregel            | A practice attended in at least 2 of the club's last 4 practice weeks to be selectable; either team's practice counts.  |
 | Countdown          | Restbedarf                | What a player still needs within the window, e.g. "attend 2 of the next 3".                                             |
-| Team squad         | Mannschaftskader          | The players assigned to a team by the admin (about 15, may grow to 17–18).                                              |
-| Match squad        | Spielkader                | The players a captain selects for one match, from the team squad and helpers.                                           |
+| Season squad       | Saisonkader               | A competition's players for a season, picked by the Board, with captain and vice-captain.                               |
+| Match squad        | Spielkader                | The players a captain selects for one match, from the season squad and helpers.                                         |
 | Playing XI         | Startelf                  | The eleven players who take the field.                                                                                  |
 | 12th man           | 12. Mann                  | The substitute fielder of a match squad; plays the team's next match automatically.                                     |
 | Reserve            | Ersatzspieler             | An extra player in a match squad, e.g. for two games on one day; plays the next match too.                              |

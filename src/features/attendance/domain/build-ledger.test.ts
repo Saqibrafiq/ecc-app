@@ -25,7 +25,7 @@ const match = (
 
 function input(overrides: Partial<LedgerInput> = {}): LedgerInput {
   return {
-    team: { id: '1', name: 'ECC I' },
+    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
     now: new Date('2026-11-09T09:00:00Z'),
     today: day('2026-11-09'),
     seasonStart: day('2026-01-01'),

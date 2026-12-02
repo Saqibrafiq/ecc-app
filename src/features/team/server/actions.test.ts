@@ -13,7 +13,7 @@ type Mocks = {
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
-  access: { kind: 'allowed', actor: { teamId: 1, token: 'jwt', isAdmin: false } },
+  access: { kind: 'allowed', actor: { squadIds: ['3'], token: 'jwt', isAdmin: false } },
   checkIn: vi.fn(),
   selection: vi.fn(),
   request: vi.fn(),
@@ -47,7 +47,7 @@ import type * as TeamAccessModule from './team-access'
 const { BackendError } = await import('@/shared/backend/client')
 const { decideCorrectionAction, saveCheckInAction, submitSquadAction } = await import('./actions')
 
-const CAPTAIN = { teamId: 1, token: 'jwt', isAdmin: false }
+const CAPTAIN = { squadIds: ['3'], token: 'jwt', isAdmin: false }
 
 function checkInData(overrides: { canCheckIn?: boolean; isRecorded?: boolean } = {}) {
   return {
@@ -307,13 +307,16 @@ describe('decideCorrectionAction', () => {
     )
   })
 
-  it("refuses another team's request, a decided one, or bad input", async () => {
-    await expect(decideCorrectionAction({ correctionId: 'x' })).resolves.toEqual({
-      status: 'invalid',
-    })
+  it("decides a request for any of the club's practices, as any captain", async () => {
+    mocks.request.mockResolvedValueOnce({ team: null, status: 'requested' })
 
-    mocks.request.mockResolvedValueOnce({ team: 14, status: 'requested' })
-    await expect(decideCorrectionAction({ correctionId: 3, isAccepted: true })).resolves.toEqual({
+    await expect(decideCorrectionAction({ correctionId: 3, isAccepted: false })).resolves.toEqual({
+      status: 'decided',
+    })
+  })
+
+  it('refuses a decided request, or bad input', async () => {
+    await expect(decideCorrectionAction({ correctionId: 'x' })).resolves.toEqual({
       status: 'invalid',
     })
 
@@ -321,7 +324,7 @@ describe('decideCorrectionAction', () => {
     await expect(decideCorrectionAction({ correctionId: 3, isAccepted: true })).resolves.toEqual({
       status: 'invalid',
     })
-    expect(mocks.request).toHaveBeenCalledTimes(2)
+    expect(mocks.request).toHaveBeenCalledTimes(1)
   })
 
   it('is for captains and admins, and logs failures', async () => {

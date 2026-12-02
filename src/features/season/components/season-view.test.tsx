@@ -10,6 +10,9 @@ import { SeasonView } from './season-view'
 
 const ECC_I = { id: '1', name: 'ECC I' }
 const ECC_II = { id: '14', name: 'ECC II' }
+/** The season squads (ADR-0008): ECC I's in the league, ECC II's in the T20. */
+const SQUAD_I = { id: '3', name: 'BCV Regionalliga Bayern' }
+const SQUAD_II = { id: '4', name: 'BCV T20 1. Verbandsliga' }
 const WON: MatchOutcome = { result: 'won', margin: { unit: 'runs', value: 36 }, method: null }
 const LOST: MatchOutcome = { result: 'lost', margin: { unit: 'wickets', value: 2 }, method: null }
 
@@ -29,6 +32,7 @@ function match(overrides: Partial<SeasonMatch>): SeasonMatch {
     isHome: false,
     outcome: null,
     ...overrides,
+    squad: overrides.squad ?? (overrides.team === ECC_II ? SQUAD_II : SQUAD_I),
   }
 }
 
@@ -49,7 +53,7 @@ function season(overrides: Partial<Parameters<typeof buildSeason>[0]> = {}) {
   return buildSeason({
     year: 2026,
     today: day('2026-11-09'),
-    ownTeam: ECC_I,
+    ownSquad: SQUAD_I,
     matches: MATCHES,
     ...overrides,
   })
@@ -60,13 +64,13 @@ const showEarlier = () => {
 }
 
 describe('SeasonView', () => {
-  it("names the season and the member's team's record so far", () => {
+  it("names the season and the member's squad's record so far", () => {
     renderWithIntl(<SeasonView season={season()} isPreview={false} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Season schedule' })).toBeInTheDocument()
     expect(screen.getByText('Season 2026')).toBeInTheDocument()
     expect(
-      screen.getByText('ECC I: 0 played · 0 won · 0 lost · 1 match to come'),
+      screen.getByText('BCV Regionalliga Bayern: 0 played · 0 won · 0 lost · 1 match to come'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Preview with sample data')).not.toBeInTheDocument()
   })
@@ -131,7 +135,10 @@ describe('SeasonView', () => {
 
   it('shows no record without a team, and the whole season once it is over', () => {
     renderWithIntl(
-      <SeasonView season={season({ ownTeam: null, today: day('2026-12-01') })} isPreview={false} />,
+      <SeasonView
+        season={season({ ownSquad: null, today: day('2026-12-01') })}
+        isPreview={false}
+      />,
     )
 
     expect(screen.queryByText(/played/)).not.toBeInTheDocument()

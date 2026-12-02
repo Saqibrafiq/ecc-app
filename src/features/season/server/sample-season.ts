@@ -49,6 +49,9 @@ const ABANDONED: MatchOutcome = { result: 'abandoned', margin: null, method: nul
 
 const LEAGUE = 'DCB-Bundesliga Südost'
 const T20 = 'BCV T20 1. Verbandsliga'
+/** The season squads (ADR-0008), named and identified by their competition. */
+const LEAGUE_SQUAD: Team = { id: 'sample-squad-league', name: LEAGUE }
+const T20_SQUAD: Team = { id: 'sample-squad-t20', name: T20 }
 
 const SAMPLE: readonly SampleMatch[] = [
   {
@@ -144,6 +147,7 @@ function toMatches(sample: SampleMatch, index: number, monday: LocalDate): Seaso
     id: `sample-season-${String(index)}-${String(leg)}`,
     kind: 'match',
     team: sample.team,
+    squad: isT20 ? T20_SQUAD : LEAGUE_SQUAD,
     date,
     startTime: toLocalTime(leg === 0 ? '11:00' : '15:00'),
     ground: sample.isHome ? 'Erlangen ground' : sample.opponent,
@@ -155,14 +159,14 @@ function toMatches(sample: SampleMatch, index: number, monday: LocalDate): Seaso
   }))
 }
 
-/** A member of ECC I, as in the sample week. */
+/** A member of ECC I's league squad. */
 export function getSampleSeasonInput(now: Date): SeasonInput {
   const today = getLocalDate(now)
   const monday = startOfWeek(today)
   return {
     year: Number(today.slice(0, 4)),
     today,
-    ownTeam: ECC_I,
+    ownSquad: LEAGUE_SQUAD,
     matches: SAMPLE.flatMap((sample, index) => toMatches(sample, index, monday)),
   }
 }

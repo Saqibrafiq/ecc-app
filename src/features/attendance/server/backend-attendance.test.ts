@@ -4,14 +4,14 @@ import { toLocalDate as day } from '@/domain/club-rules'
 
 type Mocks = {
   request: Mock
-  squadTeam: number | null
+  squad: { id: string; name: string } | null
   answers: Record<string, { answer: 'going' | 'not-going'; reason: null }>
   targetsStartOn: string | null
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
   request: vi.fn(),
-  squadTeam: 1,
+  squad: { id: '3', name: 'BCV Regionalliga Bayern' },
   answers: {},
   targetsStartOn: null,
 }))
@@ -20,8 +20,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/shared/backend/client', () => ({ backendRequest: mocks.request }))
 vi.mock('@/features/week', async () => ({
   ...(await vi.importActual<typeof Week>('@/features/week')),
-  getSquadTeamId: () => Promise.resolve(mocks.squadTeam),
-  getClubTeams: () => Promise.resolve(new Map([[1, { id: '1', name: 'ECC I' }]])),
+  getOwnSquad: () => Promise.resolve(mocks.squad),
   getSeasonPractices: () =>
     Promise.resolve([
       {
@@ -64,12 +63,12 @@ const fixture = (id: number, date: string, clubCode: string) => ({
   team1: team(2, 'NCC-I', false),
   team2: team(1, 'ECC-I', true),
   ground: { name: 'Ground', clubCode },
-  competition: { name: 'BCV Regionalliga', maxOvers: 50 },
+  competition: { id: 3, name: 'BCV Regionalliga', maxOvers: 50 },
 })
 
 beforeEach(() => {
   mocks.request.mockReset()
-  mocks.squadTeam = 1
+  mocks.squad = { id: '3', name: 'BCV Regionalliga Bayern' }
   mocks.targetsStartOn = null
   mocks.answers = { 'fixture-60': { answer: 'going', reason: null } }
   mocks.request.mockImplementation(({ path }: { path: string }) => {
@@ -99,12 +98,12 @@ describe('getCorrections', () => {
 })
 
 describe('getBackendLedger', () => {
-  it("builds the member's season from their team's practices, matches and answers", async () => {
+  it("builds the member's season from their squad's practices, matches and answers", async () => {
     const result = await getBackendLedger(MEMBER, NOW)
 
     if (result.kind !== 'ledger') throw new Error('expected a ledger')
     const { ledger } = result
-    expect(ledger.team).toEqual({ id: '1', name: 'ECC I' })
+    expect(ledger.squad).toEqual({ id: '3', name: 'BCV Regionalliga Bayern' })
     expect(ledger.months[0]?.practices.map((p) => [p.practiceId, p.outcome, p.correction])).toEqual(
       [[4, 'missed', 'requested']],
     )
@@ -139,8 +138,8 @@ describe('getBackendLedger', () => {
     ])
   })
 
-  it('reports a member without a team squad', async () => {
-    mocks.squadTeam = null
+  it('reports a member the Board has not put in a squad', async () => {
+    mocks.squad = null
 
     await expect(getBackendLedger(MEMBER, NOW)).resolves.toEqual({ kind: 'no-squad' })
   })

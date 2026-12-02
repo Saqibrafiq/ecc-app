@@ -6,11 +6,18 @@ import type { MyWeek, ScheduledEvent, Team, WeekEvent } from './types'
 export const ECC_I: Team = { id: '1', name: 'ECC I' }
 export const ECC_II: Team = { id: '14', name: 'ECC II' }
 export const ECC_III: Team = { id: '72', name: 'ECC III' }
+/** The member's season squad (ADR-0008), named by its competition, and two others. */
+export const SQUAD_I: Team = { id: '3', name: 'BCV Regionalliga Bayern' }
+export const SQUAD_II: Team = { id: '4', name: 'BCV T20 1. Verbandsliga' }
+export const SQUAD_III: Team = { id: '5', name: 'BCV 2. Verbandsliga' }
+/** Practices are the club's. */
+export const CLUB: Team = { id: 'club', name: 'ECC' }
 
 export const MATCH: ScheduledEvent = {
   id: 'fixture-12',
   kind: 'match',
   team: ECC_I,
+  squad: SQUAD_I,
   date: day('2026-11-14'),
   startTime: time('11:00'),
   ground: 'Nürnberg',
@@ -23,7 +30,7 @@ export const MATCH: ScheduledEvent = {
 export const PRACTICE: ScheduledEvent = {
   id: 'practice-5',
   kind: 'practice',
-  team: ECC_I,
+  team: CLUB,
   date: day('2026-11-11'),
   startTime: time('18:30'),
   ground: 'Erlangen',
@@ -36,7 +43,7 @@ export const MONDAY_MORNING = new Date('2026-11-09T09:00:00Z')
 export function makeWeek(events: readonly ScheduledEvent[] = [PRACTICE, MATCH]): MyWeek {
   return buildWeek({
     now: MONDAY_MORNING,
-    ownTeam: ECC_I,
+    ownSquad: SQUAD_I,
     events,
     answers: {},
     practices: [
@@ -55,7 +62,7 @@ export function makeWeekEvent(overrides: Partial<WeekEvent> = {}): WeekEvent {
     ...MATCH,
     closesAt: '2026-11-10T22:59:59.999Z',
     isOpen: true,
-    isOwnTeam: false,
+    isOwnSquad: false,
     answer: null,
     reason: null,
     announcement: null,

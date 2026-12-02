@@ -7,19 +7,17 @@ import { type BackendAuth, backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
-import type { ScheduledEvent, SquadAnnouncement } from '../types'
+import type { ScheduledEvent, SquadAnnouncement, Team } from '../types'
 import { answerDocSchema, fixtureDocSchema, toAnswerMap, toMatchEvent } from './map-backend'
+import { findPlayerSquad, getSeasonSquads } from './season-squads'
 
 /** A member whose own records (squad, answers, attendance) are read with their session. */
 export type MemberRef = { playerId: number; token: string }
 
-export async function getSquadTeamId(member: MemberRef): Promise<number | null> {
-  const player = await backendRequest({
-    path: `/players/${String(member.playerId)}?depth=0`,
-    auth: { as: 'member', token: member.token },
-    schema: z.object({ squadTeam: relationIdSchema.nullish() }),
-  })
-  return player.squadTeam ?? null
+/** The member's season squad (ADR-0008), or `null` while the Board has not put them in one. */
+export async function getOwnSquad(member: MemberRef, season: string): Promise<Team | null> {
+  const squads = await getSeasonSquads({ as: 'member', token: member.token }, season)
+  return findPlayerSquad(squads, member.playerId)
 }
 
 const matchSquadSchema = z.object({
@@ -87,13 +85,12 @@ export async function getAttendedPracticeIds(member: MemberRef): Promise<Set<str
   return new Set(docs.map((doc) => `practice-${String(doc.practice)}`))
 }
 
-/** The member's team's next match after this week, for a quiet week. */
-export async function getNextMatch(auth: BackendAuth, after: LocalDate, teamId: string) {
+/** The member's squad's next match after this week, for a quiet week. */
+export async function getNextMatch(auth: BackendAuth, after: LocalDate, squadId: string) {
   const { docs } = await backendRequest({
     path: `/fixtures${toQuery({
       'where[date][greater_than_equal]': dayStart(after),
-      'where[or][0][team1][equals]': teamId,
-      'where[or][1][team2][equals]': teamId,
+      'where[competition][equals]': squadId,
       depth: '1',
       sort: 'date',
       limit: '1',

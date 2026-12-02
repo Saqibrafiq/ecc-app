@@ -112,7 +112,7 @@ describe('TeamWeekView', () => {
     expect(screen.getByText('ECC II · Board, standing in')).toBeInTheDocument()
     const switcher = within(screen.getByRole('navigation', { name: 'Teams' }))
     expect(switcher.getByRole('link', { name: 'ECC II' })).toHaveAttribute('aria-current', 'page')
-    expect(switcher.getByRole('link', { name: 'ECC I' })).toHaveAttribute('href', '/team?team=1')
+    expect(switcher.getByRole('link', { name: 'ECC I' })).toHaveAttribute('href', '/team?squad=1')
   })
 
   it('says when the team has a quiet week', () => {

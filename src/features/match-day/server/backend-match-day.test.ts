@@ -12,7 +12,7 @@ vi.mock('@/features/team', () => ({ loadSelection: mocks.selection }))
 
 const { loadMatchDay, toSheetDate } = await import('./backend-match-day')
 
-const ACTOR = { token: 'jwt', teamId: 1, isAdmin: false }
+const ACTOR = { token: 'jwt', squadIds: ['3'], isAdmin: false }
 const NOW = new Date('2026-11-14T08:00:00Z')
 const MATCH = {
   id: 'fixture-60',
@@ -147,7 +147,7 @@ describe('loadMatchDay', () => {
 
   it('falls back to the competition name and empty fields, and reads the signed sheet', async () => {
     backend({
-      competition: { name: 'BCV Regionalliga Bayern' },
+      competition: { id: 3, name: 'BCV Regionalliga Bayern' },
       ground: null,
       signed: [{ id: 5, filename: 'signed.jpg', updatedAt: '2026-11-14T18:00:00.000Z' }],
       passes: [],

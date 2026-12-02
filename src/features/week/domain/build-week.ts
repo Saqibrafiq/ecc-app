@@ -4,6 +4,7 @@ import {
   getAvailabilityDeadline,
   getCountdown,
   getLocalDate,
+  getPracticeDate,
   getPracticeDeadline,
   isOpen,
   type LocalDate,
@@ -29,7 +30,8 @@ const DEFAULT_PRACTICE_TIME = toLocalTime('18:30')
 
 export type WeekInput = {
   now: Date
-  ownTeam: Team
+  /** The member's season squad, named by its competition (ADR-0008). */
+  ownSquad: Team
   /** Every team's events this week. */
   events: readonly ScheduledEvent[]
   /** The member's answers, by event id. */
@@ -49,14 +51,30 @@ export function getEventDeadline(event: ScheduledEvent): Date {
     : getPracticeDeadline(event.date, event.startTime ?? DEFAULT_PRACTICE_TIME)
 }
 
-function toWeekEvent(event: ScheduledEvent, input: WeekInput): WeekEvent {
+/**
+ * Whether an event is the member's own (ADR-0008): their squad's match, or the practice that
+ * prepares one. The club's other practices stay open to join, but are not theirs to answer.
+ */
+function isOwnSquadEvent(
+  event: ScheduledEvent,
+  ownSquad: Team,
+  ownPracticeDates: ReadonlySet<LocalDate>,
+): boolean {
+  return event.kind === 'match' ? event.squad?.id === ownSquad.id : ownPracticeDates.has(event.date)
+}
+
+function toWeekEvent(
+  event: ScheduledEvent,
+  input: WeekInput,
+  ownPracticeDates: ReadonlySet<LocalDate>,
+): WeekEvent {
   const closesAt = getEventDeadline(event)
   const answer = input.answers[event.id]
   return {
     ...event,
     closesAt: closesAt.toISOString(),
     isOpen: isOpen(input.now, closesAt),
-    isOwnTeam: event.team.id === input.ownTeam.id,
+    isOwnSquad: isOwnSquadEvent(event, input.ownSquad, ownPracticeDates),
     answer: answer?.answer ?? null,
     reason: answer?.reason ?? null,
     announcement: input.announcements?.get(event.id) ?? null,
@@ -100,9 +118,16 @@ function getAttendance(input: WeekInput, events: readonly WeekEvent[], today: Lo
 export function buildWeek(input: WeekInput): MyWeek {
   const today = getLocalDate(input.now)
   const monday = startOfWeek(today)
-  const events = [...input.events].sort(byDateAndTime).map((event) => toWeekEvent(event, input))
-  const ownEvents = events.filter((event) => event.isOwnTeam)
-  const otherEvents = events.filter((event) => !event.isOwnTeam)
+  const ownPracticeDates = new Set(
+    input.events
+      .filter((event) => event.kind === 'match' && event.squad?.id === input.ownSquad.id)
+      .flatMap((match) => getPracticeDate(match.date) ?? []),
+  )
+  const events = [...input.events]
+    .sort(byDateAndTime)
+    .map((event) => toWeekEvent(event, input, ownPracticeDates))
+  const ownEvents = events.filter((event) => event.isOwnSquad)
+  const otherEvents = events.filter((event) => !event.isOwnSquad)
 
   const days: WeekDay[] = Array.from({ length: DAYS_PER_WEEK }, (_, index) => {
     const date = addDays(monday, index)
@@ -111,15 +136,15 @@ export function buildWeek(input: WeekInput): MyWeek {
       isToday: date === today,
       // Practices are open to every member, so each one shows; of the matches, only the own team's.
       markers: events
-        .filter((event) => event.date === date && (event.isOwnTeam || event.kind === 'practice'))
-        .map((event) => ({ kind: event.kind, isOwnTeam: event.isOwnTeam })),
+        .filter((event) => event.date === date && (event.isOwnSquad || event.kind === 'practice'))
+        .map((event) => ({ kind: event.kind, isOwnSquad: event.isOwnSquad })),
     }
   })
 
   return {
     today,
     days,
-    ownTeam: input.ownTeam,
+    ownSquad: input.ownSquad,
     ownEvents,
     otherEvents,
     openAnswers: ownEvents.filter((event) => event.isOpen && event.answer === null).length,

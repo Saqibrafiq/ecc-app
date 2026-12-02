@@ -26,7 +26,6 @@ const MEMBER: Member = {
   name: 'Saqib Rafiq',
   role: 'admin',
   playerId: 52,
-  captainOfTeamId: null,
 }
 
 beforeEach(() => {

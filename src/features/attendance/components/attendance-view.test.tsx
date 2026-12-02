@@ -57,7 +57,7 @@ describe('AttendanceView', () => {
     render()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Your attendance' })).toBeInTheDocument()
-    expect(screen.getByText('ECC I · Season 2026')).toBeInTheDocument()
+    expect(screen.getByText('BCV Regionalliga Bayern · Season 2026')).toBeInTheDocument()
     const standing = screen.getByRole('region', { name: 'Selection' })
     expect(within(standing).getAllByRole('listitem')).toHaveLength(4)
     const targets = screen.getByRole('region', { name: 'Availability targets' })

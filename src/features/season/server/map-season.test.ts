@@ -15,7 +15,7 @@ function doc(overrides: Record<string, unknown> = {}) {
     team1: NCC,
     team2: ECC,
     ground: { name: 'Nürnberg', clubCode: 'NCC' },
-    competition: { name: 'BCV T20 Regionalliga Bayern', maxOvers: 20 },
+    competition: { id: 3, name: 'BCV T20 Regionalliga Bayern', maxOvers: 20 },
     status: 'completed',
     matchResult: null,
     ...overrides,

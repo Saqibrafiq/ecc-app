@@ -17,7 +17,7 @@ import type * as Team from '@/features/team'
 const { getBoardMatches, loadBoardSquad, toBoardSquad } = await import('./backend-board')
 const { getSampleBoardSelection } = await import('./sample-board')
 
-const ADMIN = { token: 'jwt', teamId: null, isAdmin: true }
+const ADMIN = { token: 'jwt', squadIds: [], isAdmin: true }
 const NOW = new Date('2026-11-11T20:00:00Z')
 
 const match = (id: number, date: string, team = 'ECC I') => ({

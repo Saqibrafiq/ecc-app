@@ -40,7 +40,6 @@ const MEMBER: Member = {
   name: 'Ali Shaan',
   role: 'player',
   playerId: 114,
-  captainOfTeamId: null,
 }
 
 function ledgerWith(canRequestCorrection: boolean) {

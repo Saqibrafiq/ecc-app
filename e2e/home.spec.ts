@@ -22,7 +22,8 @@ test.describe('your week', () => {
   test('answers Going and Not going with a reason', async ({ page }) => {
     await page.goto('/')
     const match = page.getByRole('article', { name: /vs Nürnberg CC/i })
-    const practice = page.getByRole('article', { name: /ECC I practice/i })
+    // Both practices are the club's; the one before the member's match is theirs, listed first.
+    const practice = page.getByRole('article', { name: /ECC practice/i }).first()
 
     await practice.getByRole('button', { name: 'Going', exact: true }).click()
     await expect(practice.getByRole('button', { name: 'Going', exact: true })).toHaveAttribute(

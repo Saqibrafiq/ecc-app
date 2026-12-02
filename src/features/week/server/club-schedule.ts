@@ -74,7 +74,9 @@ async function getWeekPractices(monday: LocalDate) {
 async function ensurePractices(monday: LocalDate, matches: readonly ScheduledEvent[]) {
   const existing = await getWeekPractices(monday)
   const key = (team: string | number, date: string) => `${String(team)}|${date}`
-  const have = new Set(existing.map((doc) => key(doc.team, getLocalDate(new Date(doc.date)))))
+  const have = new Set(
+    existing.map((doc) => key(doc.team ?? 'club', getLocalDate(new Date(doc.date)))),
+  )
   const planned = planPractices(
     matches.map((match) => ({ id: match.id, teamId: match.team.id, date: match.date })),
   ).filter((practice) => !have.has(key(practice.teamId, practice.date)))

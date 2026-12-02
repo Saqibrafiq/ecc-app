@@ -173,7 +173,7 @@ function TeamSwitcher({ teamWeek }: { teamWeek: TeamWeek }) {
           return (
             <li key={choice.id}>
               <Link
-                href={`/team?team=${choice.id}`}
+                href={`/team?squad=${choice.id}`}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={cn(
                   'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-150',

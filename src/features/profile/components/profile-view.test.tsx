@@ -31,7 +31,7 @@ const PROFILE: Profile = {
   name: 'Saqib Rafiq',
   email: 'saqib@example.com',
   role: 'captain',
-  teamName: 'ECC I',
+  squadName: 'ECC I',
   captainOfName: 'ECC I',
   playerName: 'Saqib Rafiq',
 }
@@ -51,7 +51,7 @@ beforeEach(() => {
 })
 
 describe('ProfileView', () => {
-  it('shows who the member is, with their team and role', () => {
+  it('shows who the member is, with their squad and role', () => {
     render()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeInTheDocument()
@@ -69,15 +69,15 @@ describe('ProfileView', () => {
   it.each<[Partial<Profile>, string]>([
     [{ role: 'admin', captainOfName: null }, 'Board'],
     [{ role: 'player', captainOfName: null }, 'Player'],
-    [{ role: 'captain', captainOfName: null, teamName: null }, 'Captain'],
+    [{ role: 'captain', captainOfName: null, squadName: null }, 'Captain'],
   ])('names the role %#', (profile, role) => {
     render(profile)
 
     expect(screen.getByText(role)).toBeInTheDocument()
   })
 
-  it('shows no team chip for a member without a team', () => {
-    render({ role: 'captain', captainOfName: null, teamName: null })
+  it('shows no squad chip for a member without a squad', () => {
+    render({ role: 'captain', captainOfName: null, squadName: null })
 
     expect(screen.queryByText('ECC I')).not.toBeInTheDocument()
   })

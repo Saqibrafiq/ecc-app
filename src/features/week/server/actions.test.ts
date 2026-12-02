@@ -9,7 +9,6 @@ const SIGNED_IN: Member = {
   name: 'P',
   role: 'player',
   playerId: 52,
-  captainOfTeamId: null,
 }
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +47,7 @@ const FIXTURE = {
   team1: { id: 2, name: 'NCC-I', shortName: 'NCC-I', isClubTeam: false },
   team2: { id: 1, name: 'ECC-I', shortName: 'ECC-I', isClubTeam: true },
   ground: { name: 'Nürnberg', clubCode: 'NCC' },
-  competition: { name: 'BCV Regionalliga Bayern', maxOvers: 50 },
+  competition: { id: 3, name: 'BCV Regionalliga Bayern', maxOvers: 50 },
 }
 
 /** Answers the client's requests in order, by path. */

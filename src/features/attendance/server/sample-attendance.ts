@@ -14,7 +14,7 @@ import { buildLedger } from '../domain/build-ledger'
 import type { AttendanceLedger } from '../types'
 
 /**
- * Sample data for the Attendance page in the preview: an ECC I player halfway through the
+ * Sample data for the Attendance page in the preview: a league-squad player halfway through the
  * season, one missed practice still open for a correction request. Same shape as the real data.
  */
 
@@ -44,7 +44,7 @@ export function getSampleLedger(realNow: Date): AttendanceLedger {
   const weeks = Array.from({ length: WEEKS_SHOWN }, (_, index) => index)
 
   return buildLedger({
-    team: { id: 'ecc-1', name: 'ECC I' },
+    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
     now,
     today,
     seasonStart: addDays(monday, -WEEKS_SHOWN * DAYS_PER_WEEK),

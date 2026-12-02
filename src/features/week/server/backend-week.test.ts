@@ -25,7 +25,7 @@ const FIXTURES = [
     team1: team(2, 'NCC-I', false),
     team2: team(1, 'ECC-I', true),
     ground: { name: 'Nürnberg', clubCode: 'NCC' },
-    competition: { name: 'BCV Regionalliga Bayern', maxOvers: 50 },
+    competition: { id: 3, name: 'BCV Regionalliga Bayern', maxOvers: 50 },
   },
   {
     id: 13,
@@ -34,7 +34,7 @@ const FIXTURES = [
     team1: team(14, 'ECC-II', true),
     team2: team(3, 'TSVGC', false),
     ground: { name: 'Erlangen', clubCode: 'ECC' },
-    competition: { name: 'BCV T20 1. Verbandsliga', maxOvers: 20 },
+    competition: { id: 4, name: 'BCV T20 1. Verbandsliga', maxOvers: 20 },
   },
 ]
 const practice = (id: number, teamId: number, day: string, extra: object = {}) => ({
@@ -45,8 +45,14 @@ const practice = (id: number, teamId: number, day: string, extra: object = {}) =
   ...extra,
 })
 
+/** The 2026 season's squads (ADR-0008): the member plays in competition 3's. */
+const SEASON_SQUADS = [
+  { competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' }, players: [52, 53] },
+  { competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' }, players: [70] },
+]
+
 type Responses = {
-  squadTeam?: number | null
+  seasonSquads?: unknown[]
   weekPractices?: unknown[][]
   answers?: unknown[]
   deadlines?: unknown[]
@@ -55,7 +61,7 @@ type Responses = {
 
 /** A fake backend that answers by path; repeated reads of the week's practices pop in order. */
 function backend({
-  squadTeam = 1,
+  seasonSquads = SEASON_SQUADS,
   weekPractices = [[]],
   answers = [],
   deadlines = [],
@@ -65,7 +71,7 @@ function backend({
   request.mockImplementation(({ path, method = 'GET' }: { path: string; method?: string }) => {
     const respond = (value: unknown) => Promise.resolve(value)
     if (method === 'POST') return respond({ doc: {} })
-    if (path.startsWith('/players/')) return respond({ squadTeam })
+    if (path.startsWith('/season-squads')) return respond({ docs: seasonSquads })
     if (path.startsWith('/teams')) {
       return respond({
         docs: [
@@ -74,7 +80,9 @@ function backend({
         ],
       })
     }
-    if (path.startsWith('/fixtures') && path.includes('or%5D')) return respond({ docs: nextMatch })
+    if (path.startsWith('/fixtures') && path.includes('competition%5D')) {
+      return respond({ docs: nextMatch })
+    }
     if (path.startsWith('/fixtures')) return respond({ docs: FIXTURES })
     // The season's practices, every team's: the only practice read without an end date.
     if (path.startsWith('/practice-sessions?') && !path.includes('less_than')) {
@@ -103,8 +111,10 @@ beforeEach(() => {
 })
 
 describe('getBackendWeek', () => {
-  it('reports a member who is not in a team squad', async () => {
-    backend({ squadTeam: null })
+  it("reports a member the Board has not put in one of this season's squads", async () => {
+    backend({
+      seasonSquads: [{ ...SEASON_SQUADS[0], competition: { id: 1, name: 'Old', season: '2025' } }],
+    })
 
     await expect(getBackendWeek(MEMBER, NOW)).resolves.toEqual({ kind: 'no-squad' })
   })
@@ -128,7 +138,7 @@ describe('getBackendWeek', () => {
     if (result.kind !== 'week') throw new Error('expected a week')
     expect(result.week.ownEvents.map((event) => event.id)).toEqual(['practice-5', 'fixture-12'])
     expect(result.week.otherEvents.map((event) => event.id)).toEqual(['practice-6', 'fixture-13'])
-    expect(result.week.ownTeam).toEqual({ id: '1', name: 'ECC I' })
+    expect(result.week.ownSquad).toEqual({ id: '3', name: 'BCV Regionalliga Bayern' })
   })
 
   it('creates nothing when the practices already exist, and hides cancelled ones', async () => {
@@ -206,7 +216,7 @@ describe('getBackendWeek', () => {
 
   it('reads no squads in a week without matches', async () => {
     request.mockImplementation(({ path }: { path: string }) => {
-      if (path.startsWith('/players/')) return Promise.resolve({ squadTeam: 1 })
+      if (path.startsWith('/season-squads')) return Promise.resolve({ docs: SEASON_SQUADS })
       if (path.startsWith('/squads')) throw new Error('should not read squads')
       return Promise.resolve({ docs: [] })
     })

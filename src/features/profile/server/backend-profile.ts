@@ -3,13 +3,14 @@ import 'server-only'
 import { z } from 'zod'
 
 import type { Member } from '@/features/auth'
-import { getClubTeams } from '@/features/week'
+import { getLocalDate } from '@/domain/club-rules'
+import { findPlayerSquad, getLedSquadIds, getSeason, getSeasonSquads } from '@/features/week'
 import { type BackendAuth, backendRequest } from '@/shared/backend/client'
-import { relationIdSchema } from '@/shared/backend/schemas'
+import { getNow } from '@/shared/lib/clock'
 
 import type { Profile } from '../types'
 
-const playerSchema = z.object({ name: z.string(), squadTeam: relationIdSchema.nullish() })
+const playerSchema = z.object({ name: z.string() })
 
 async function getPlayer(auth: BackendAuth, playerId: number) {
   return backendRequest({
@@ -19,22 +20,38 @@ async function getPlayer(auth: BackendAuth, playerId: number) {
   })
 }
 
-/** The member's profile, read as the member: their player record and team names. */
+/**
+ * The member's profile, read as the member: their player record, this season's squad, and the
+ * squads they lead (ADR-0008).
+ */
 export async function getBackendProfile(member: Member, token: string): Promise<Profile> {
   const auth: BackendAuth = { as: 'member', token }
-  const [teams, player] = await Promise.all([
-    getClubTeams(auth),
-    member.playerId === null ? Promise.resolve(null) : getPlayer(auth, member.playerId),
+  const { playerId } = member
+  const base = { email: member.email, role: member.role }
+  // An account without a player is in no squad, and the website lets it read none.
+  if (playerId === null) {
+    return {
+      ...base,
+      name: member.name ?? member.email,
+      squadName: null,
+      captainOfName: null,
+      playerName: null,
+    }
+  }
+  const [squads, player] = await Promise.all([
+    getSeasonSquads(auth, getSeason(getLocalDate(getNow()))),
+    getPlayer(auth, playerId),
   ])
-  const teamName = (id: number | null | undefined) =>
-    id === null || id === undefined ? null : (teams.get(id)?.name ?? null)
+  const ledIds = getLedSquadIds(squads, playerId)
+  const ledNames = squads
+    .filter((entry) => ledIds.includes(entry.squad.id))
+    .map((entry) => entry.squad.name)
 
   return {
-    name: member.name ?? player?.name ?? member.email,
-    email: member.email,
-    role: member.role,
-    teamName: teamName(player?.squadTeam),
-    captainOfName: member.role === 'captain' ? teamName(member.captainOfTeamId) : null,
-    playerName: player?.name ?? null,
+    ...base,
+    name: member.name ?? player.name,
+    squadName: findPlayerSquad(squads, playerId)?.name ?? null,
+    captainOfName: ledNames.length === 0 ? null : ledNames.join(' · '),
+    playerName: player.name,
   }
 }

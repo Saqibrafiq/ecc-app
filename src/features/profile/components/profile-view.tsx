@@ -34,7 +34,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function useRoleLabel(profile: Profile): string {
   const t = useTranslations('profile.role')
   if (profile.role === 'admin') return t('admin')
-  if (profile.role === 'captain' && profile.captainOfName) {
+  if (profile.captainOfName) {
     return t('captainOf', { team: profile.captainOfName })
   }
   return t(profile.role)
@@ -57,10 +57,10 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
       <section aria-label={t('card')} className="flex flex-col gap-3 surface-card p-5">
         <p className="font-display text-3xl leading-tight font-bold text-balance">{profile.name}</p>
         <div className="flex flex-wrap gap-2">
-          {profile.teamName && (
+          {profile.squadName && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-match/15 px-3 py-1 text-sm font-semibold text-accent-match">
               <Shield aria-hidden="true" className="size-4" />
-              {profile.teamName}
+              {profile.squadName}
             </span>
           )}
           {role && (

@@ -17,7 +17,7 @@ function RecordLine({ record }: { record: SeasonRecord }) {
   return (
     <p className="text-text-muted">
       {t('record', {
-        team: record.team.name,
+        team: record.squad.name,
         played: record.played,
         won: record.won,
         lost: record.lost,

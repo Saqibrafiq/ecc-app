@@ -95,7 +95,7 @@ export function WeekEvents({ ownEvents, otherEvents, saveAnswer }: WeekEventsPro
       reason={answers[event.id]?.reason ?? null}
       error={errors[event.id]}
       forMatchDay={
-        event.isOwnTeam && event.kind === 'practice' && match && match.date > event.date
+        event.isOwnSquad && event.kind === 'practice' && match && match.date > event.date
           ? weekday(match)
           : undefined
       }

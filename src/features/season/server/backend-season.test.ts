@@ -24,7 +24,7 @@ const fixture = (id: number, date: string, extra: object = {}) => ({
   team1: team(2, 'NCC-I', false),
   team2: team(1, 'ECC-I', true),
   ground: { name: 'Nürnberg', clubCode: 'NCC' },
-  competition: { name: 'BCV Regionalliga Bayern', maxOvers: 50 },
+  competition: { id: 3, name: 'BCV Regionalliga Bayern', maxOvers: 50 },
   status: 'scheduled',
   ...extra,
 })
@@ -34,22 +34,32 @@ const FIXTURES = [
     matchResult: { kind: 'win', winnerTeamId: 1, margin: { unit: 'runs', value: 9 }, isDls: false },
   }),
   fixture(60, '2026-11-14'),
-  fixture(61, '2026-11-15', { team1: team(14, 'ECC-II', true), team2: team(3, 'TSVGC', false) }),
+  fixture(61, '2026-11-15', {
+    team1: team(14, 'ECC-II', true),
+    team2: team(3, 'TSVGC', false),
+    competition: { id: 4, name: 'BCV T20 1. Verbandsliga', maxOvers: 20 },
+  }),
   fixture(70, '2026-11-15', { team1: team(2, 'NCC-I', false), team2: team(3, 'TSVGC', false) }),
 ]
-const TEAMS = [team(1, 'ECC-I', true), team(14, 'ECC-II', true)]
+/** The member (player 52) plays in ECC II's T20 squad this season (ADR-0008). */
+const SEASON_SQUADS = [
+  { competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' }, players: [52] },
+  { competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' }, players: [7] },
+]
+
+const respondWith =
+  (seasonSquads: unknown[]) =>
+  ({ path, schema }: Call) =>
+    Promise.resolve(
+      schema.parse({ docs: path.startsWith('/season-squads') ? seasonSquads : FIXTURES }),
+    )
 
 type Call = { path: string; auth: unknown; schema: z.ZodType }
 const paths = () => request.mock.calls.map(([call]) => call)
 
 beforeEach(() => {
   request.mockReset()
-  request.mockImplementation(({ path, schema }: Call) => {
-    const body = path.startsWith('/players/')
-      ? { squadTeam: 14 }
-      : { docs: path.startsWith('/teams') ? TEAMS : FIXTURES }
-    return Promise.resolve(schema.parse(body))
-  })
+  request.mockImplementation(respondWith(SEASON_SQUADS))
 })
 
 describe('getBackendSeason', () => {
@@ -66,7 +76,7 @@ describe('getBackendSeason', () => {
     expect(season.nextDate).toBe('2026-11-14')
     expect(season.months.map((month) => month.month)).toEqual(['2026-09-01', '2026-11-01'])
     expect(season.record).toEqual({
-      team: { id: '14', name: 'ECC II' },
+      squad: { id: '4', name: 'BCV T20 1. Verbandsliga' },
       played: 0,
       won: 0,
       lost: 0,
@@ -81,20 +91,12 @@ describe('getBackendSeason', () => {
     expect(sunday?.fixtures.map((item) => item.id)).toEqual(['fixture-61'])
   })
 
-  it('shows the season without a team for an unlinked account or one without a squad', async () => {
+  it('shows the season without a squad for an unlinked account or one in no squad', async () => {
     const unlinked = await getBackendSeason({ token: 'jwt', playerId: null }, NOW)
     expect(unlinked.record).toBeNull()
-    expect(paths().some((call) => call.path.startsWith('/players/'))).toBe(false)
+    expect(paths().some((call) => call.path.startsWith('/season-squads'))).toBe(false)
 
-    request.mockImplementation(({ path, schema }: Call) =>
-      Promise.resolve(
-        schema.parse(
-          path.startsWith('/players/')
-            ? { squadTeam: 99 }
-            : { docs: path.startsWith('/teams') ? TEAMS : FIXTURES },
-        ),
-      ),
-    )
+    request.mockImplementation(respondWith([SEASON_SQUADS[1]]))
     expect((await getBackendSeason({ token: 'jwt', playerId: 52 }, NOW)).record).toBeNull()
   })
 })
