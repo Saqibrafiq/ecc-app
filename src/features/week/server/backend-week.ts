@@ -23,14 +23,14 @@ export type BackendWeek =
   { kind: 'week'; week: MyWeek; nextMatch: ScheduledEvent | null } | { kind: 'no-squad' }
 
 /**
- * The signed-in member's week from the club's backend: real fixtures, the practices they lead to,
+ * The signed-in member's week from the club's backend: real fixtures, the teams' practices,
  * the member's answers and attendance (ADR-0002). The season starts on 1 January of the year.
  */
 export async function getBackendWeek(member: MemberRef, now: Date): Promise<BackendWeek> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today = getLocalDate(now)
-  const ownSquad = await getOwnSquad(member, getSeason(today))
-  if (ownSquad === null) return { kind: 'no-squad' }
+  const seasonSquad = await getOwnSquad(member, getSeason(today))
+  if (seasonSquad === null) return { kind: 'no-squad' }
 
   const monday = startOfWeek(today)
   const nextMonday = addDays(monday, DAYS_PER_WEEK)
@@ -41,7 +41,7 @@ export async function getBackendWeek(member: MemberRef, now: Date): Promise<Back
     getAnswers(member),
     getSeasonPractices(auth, seasonStart),
     getAttendedPracticeIds(member),
-    getNextMatch(auth, nextMonday, ownSquad.id),
+    getNextMatch(auth, nextMonday, seasonSquad.squad.id),
   ])
   const { teams, matches, practices: practiceDocs } = schedule
   const squads = await getMatchSquads(member, matches)
@@ -58,7 +58,8 @@ export async function getBackendWeek(member: MemberRef, now: Date): Promise<Back
     kind: 'week',
     week: buildWeek({
       now,
-      ownSquad,
+      ownSquad: seasonSquad.squad,
+      ownTeamId: seasonSquad.team.id,
       events,
       answers,
       practices,

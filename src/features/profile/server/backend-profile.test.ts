@@ -33,6 +33,7 @@ const MEMBER: Member = {
 
 const seasonSquad = (id: string, name: string, overrides: Partial<SeasonSquad> = {}) => ({
   squad: { id, name },
+  team: { id: '1', name: 'ECC I' },
   playerIds: [],
   captainId: null,
   viceCaptainId: null,

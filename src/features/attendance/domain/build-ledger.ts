@@ -2,7 +2,6 @@ import {
   getAttendanceStatus,
   getAwayAvailabilityTarget,
   getCaptainAvailabilityTarget,
-  getPracticeDate,
   type LocalDate,
   startOfWeek,
   type TeamPractice,
@@ -30,6 +29,8 @@ export type LedgerMatch = {
 export type LedgerInput = {
   /** The member's season squad, named by its competition (ADR-0008). */
   squad: Team
+  /** The ECC team of that squad: in a week the member missed, its practice is the one listed. */
+  teamId: string
   now: Date
   today: LocalDate
   seasonStart: LocalDate
@@ -152,12 +153,11 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
 
 /**
  * The practices a member's season lists, one practice week at a time (ADR-0008): the ones they
- * attended; in a week they attended none, the practice that prepares their squad's match (R-1),
- * or else the week's first. Either day counts for the week (R-2), so a missed week shows once.
+ * attended; in a week they attended none, their team's practice, or else the week's first. Either
+ * team's practice counts for the week (R-2), so a missed week shows once.
  */
-function getListedPractices(input: LedgerInput): TeamPractice[] {
-  const ownDates = new Set(input.matches.flatMap((match) => getPracticeDate(match.date) ?? []))
-  const weeks = new Map<LocalDate, TeamPractice[]>()
+function getListedPractices(input: LedgerInput): SeasonPractice[] {
+  const weeks = new Map<LocalDate, SeasonPractice[]>()
   for (const practice of input.practices) {
     if (practice.date < input.seasonStart) continue
     const monday = startOfWeek(practice.date)
@@ -166,7 +166,7 @@ function getListedPractices(input: LedgerInput): TeamPractice[] {
   return [...weeks.values()].flatMap((week) => {
     const attended = week.filter((practice) => input.attendedPracticeIds.has(practice.id))
     if (attended.length > 0) return attended
-    const listed = week.find((practice) => ownDates.has(practice.date)) ?? week[0]
+    const listed = week.find((practice) => practice.teamId === input.teamId) ?? week[0]
     return listed ? [listed] : []
   })
 }

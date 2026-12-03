@@ -27,8 +27,8 @@ export type FixtureDoc = z.infer<typeof fixtureDocSchema>
 
 export const practiceDocSchema = z.object({
   id: z.number(),
-  // From 2027 practices are the club's and have no team (ADR-0008).
-  team: relationIdSchema.nullish(),
+  // Each ECC team's weekly practice (ADR-0008): the team is required.
+  team: relationIdSchema,
   date: z.string(),
   startTime: z.string().nullish(),
   isCancelled: z.boolean().nullish(),
@@ -95,12 +95,8 @@ export function toMatchEvent(doc: FixtureDoc): ScheduledEvent | null {
   }
 }
 
-/** A practice of the club carries no team (ADR-0008): it shows as the club's. */
-export const CLUB_PRACTICE_TEAM: Team = { id: 'club', name: 'ECC' }
-
-/** The team a practice shows as: its team while practices had one (2026), else the club. */
+/** The ECC team whose weekly practice it is (ADR-0008). */
 export function getPracticeTeam(doc: PracticeDoc, teams: ReadonlyMap<number, Team>): Team {
-  if (doc.team === null || doc.team === undefined) return CLUB_PRACTICE_TEAM
   return teams.get(doc.team) ?? { id: String(doc.team), name: '' }
 }
 
@@ -118,7 +114,7 @@ export function toPracticeEvent(doc: PracticeDoc, team: Team): ScheduledEvent {
 export function toTeamPractice(doc: PracticeDoc): SeasonPractice {
   return {
     id: `practice-${String(doc.id)}`,
-    teamId: doc.team === null || doc.team === undefined ? CLUB_PRACTICE_TEAM.id : String(doc.team),
+    teamId: String(doc.team),
     date: toLocalDay(doc.date),
     isCancelled: doc.isCancelled === true,
     isRecorded: doc.isRecorded === true,

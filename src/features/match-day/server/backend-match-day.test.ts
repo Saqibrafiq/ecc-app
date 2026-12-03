@@ -12,7 +12,7 @@ vi.mock('@/features/team', () => ({ loadSelection: mocks.selection }))
 
 const { loadMatchDay, toSheetDate } = await import('./backend-match-day')
 
-const ACTOR = { token: 'jwt', squadIds: ['3'], isAdmin: false }
+const ACTOR = { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false }
 const NOW = new Date('2026-11-14T08:00:00Z')
 const MATCH = {
   id: 'fixture-60',

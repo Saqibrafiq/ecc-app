@@ -26,6 +26,7 @@ const SEASON: SquadAttendance['practices'] = [
 function squadAttendance(overrides: Partial<SquadAttendance> = {}): SquadAttendance {
   return {
     squadId: '3',
+    teamId: '1',
     seasonStart: day('2026-01-01'),
     practices: SEASON,
     attended: new Map([
@@ -86,9 +87,10 @@ describe('planAttendanceWarnings (UC-8, R-3)', () => {
     expect(plan({ now: at('2026-11-15T09:00') })).toEqual([])
   })
 
-  it('needs the attendance of a squad the practice prepares', () => {
+  it("warns only the squads of the practice's team, and only for a match this week", () => {
     expect(plan({ attendance: [] })).toEqual([])
-    expect(plan({ attendance: [squadAttendance({ squadId: '4' })] })).toEqual([])
+    expect(plan({ attendance: [squadAttendance({ squadId: '4', teamId: '14' })] })).toEqual([])
+    expect(plan({ events: [PRACTICE_I, MATCH_II] })).toEqual([])
   })
 
   it("speaks of the squad's next match when it plays twice this week", () => {

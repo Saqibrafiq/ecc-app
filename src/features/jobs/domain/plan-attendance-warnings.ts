@@ -2,7 +2,7 @@ import { getAttendanceStatus, getCountdown, getLocalDate } from '@/domain/club-r
 import type { ScheduledEvent } from '@/features/week'
 
 import type { DueNotification, SquadAttendance, TickInput } from '../types'
-import { getPreparedSquadIds, players } from './recipients'
+import { players } from './recipients'
 
 /** The squad's next match this week: the one its attendance standing is for. */
 function nextMatchOf(input: TickInput, squadId: string): ScheduledEvent | undefined {
@@ -46,19 +46,20 @@ function warn(
 }
 
 /**
- * UC-8, R-3: once a practice is recorded, every player of a squad it prepares whom the attendance
- * rule (R-2) holds back for the week's match learns what they still need, or that they cannot be
- * picked. A player carried over (R-13) or excepted by the Board (R-8) is selectable anyway and is
+ * UC-8, R-3: once a team's practice is recorded, every player of the team's squads whom the
+ * attendance rule (R-2) holds back for their squad's next match this week learns what they still
+ * need, or that they cannot be picked. A player carried over (R-13) or excepted by the Board (R-8) is selectable anyway and is
  * not warned; nor is anyone before the rule applies (R-11). Once per practice and player.
  */
 export function planAttendanceWarnings(input: TickInput): DueNotification[] {
   return input.events
     .filter((event) => event.kind === 'practice' && input.recordedPracticeIds.has(event.id))
     .flatMap((practice) =>
-      getPreparedSquadIds(input.events, practice).flatMap((squadId) => {
-        const match = nextMatchOf(input, squadId)
-        const squad = input.attendance.find((item) => item.squadId === squadId)
-        return match && squad ? warn(input, practice, match, squad) : []
-      }),
+      input.attendance
+        .filter((squad) => squad.teamId === practice.team.id)
+        .flatMap((squad) => {
+          const match = nextMatchOf(input, squad.squadId)
+          return match ? warn(input, practice, match, squad) : []
+        }),
     )
 }

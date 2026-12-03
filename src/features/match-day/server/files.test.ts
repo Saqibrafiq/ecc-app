@@ -11,7 +11,10 @@ type Mocks = {
 
 const mocks = vi.hoisted<Mocks>(() => ({
   isConfigured: true,
-  access: { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } },
+  access: {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  },
   load: vi.fn(),
   file: vi.fn(),
   render: vi.fn(),
@@ -49,7 +52,10 @@ const DATA = {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.isConfigured = true
-  mocks.access = { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } }
+  mocks.access = {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  }
   mocks.load.mockResolvedValue({ kind: 'ready', data: DATA })
   mocks.render.mockResolvedValue(new Uint8Array([37, 80, 68, 70]))
   mocks.file.mockResolvedValue({ bytes: new Uint8Array([1, 2]).buffer, contentType: 'image/jpeg' })
@@ -108,7 +114,10 @@ describe('every match-day file', () => {
     mocks.access = { kind: 'not-captain' }
     expect((await matchSheetResponse(60)).status).toBe(401)
 
-    mocks.access = { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } }
+    mocks.access = {
+      kind: 'allowed',
+      actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+    }
     mocks.load.mockResolvedValueOnce(null)
     expect((await matchSheetResponse(61)).status).toBe(404)
 

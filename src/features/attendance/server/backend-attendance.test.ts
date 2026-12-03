@@ -4,14 +4,14 @@ import { toLocalDate as day } from '@/domain/club-rules'
 
 type Mocks = {
   request: Mock
-  squad: { id: string; name: string } | null
+  squad: { squad: { id: string; name: string }; team: { id: string; name: string } } | null
   answers: Record<string, { answer: 'going' | 'not-going'; reason: null }>
   targetsStartOn: string | null
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
   request: vi.fn(),
-  squad: { id: '3', name: 'BCV Regionalliga Bayern' },
+  squad: { squad: { id: '3', name: 'BCV Regionalliga Bayern' }, team: { id: '1', name: 'ECC I' } },
   answers: {},
   targetsStartOn: null,
 }))
@@ -68,7 +68,10 @@ const fixture = (id: number, date: string, clubCode: string) => ({
 
 beforeEach(() => {
   mocks.request.mockReset()
-  mocks.squad = { id: '3', name: 'BCV Regionalliga Bayern' }
+  mocks.squad = {
+    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
+    team: { id: '1', name: 'ECC I' },
+  }
   mocks.targetsStartOn = null
   mocks.answers = { 'fixture-60': { answer: 'going', reason: null } }
   mocks.request.mockImplementation(({ path }: { path: string }) => {

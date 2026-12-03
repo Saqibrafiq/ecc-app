@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { checkSquad } from '@/domain/club-rules'
 import { sendDueNotificationsSoon } from '@/features/jobs'
 import { backendRequest, isAccessError } from '@/shared/backend/client'
+import { relationIdSchema } from '@/shared/backend/schemas'
 import { getNow } from '@/shared/lib/clock'
 import { logError } from '@/shared/lib/log'
 
@@ -12,7 +13,7 @@ import { planCheckIn } from '../domain/check-in'
 import { isPickable } from '../domain/selection'
 import type { CheckInOutcome, CorrectionDecisionOutcome, SquadOutcome, SquadStatus } from '../types'
 import { loadCheckIn, loadSelection } from './backend-team'
-import { canManagePractices, getTeamAccess, type TeamActor } from './team-access'
+import { canManagePractice, getTeamAccess, type TeamActor } from './team-access'
 
 /** A captain changes a squad only before handing it in, or after the Board returned it. */
 const EDITABLE_STATUSES: readonly SquadStatus[] = ['open', 'returned']
@@ -78,7 +79,7 @@ export async function saveCheckInAction(input: unknown): Promise<{ status: Check
               body: {
                 practice: practiceId,
                 player: Number(change.playerId),
-                ...(data.teamId === null ? {} : { team: data.teamId }),
+                team: data.teamId,
                 attended: true,
                 isWalkIn: change.isWalkIn,
               },
@@ -116,8 +117,8 @@ const decisionSchema = z.object({
 })
 
 /**
- * Accepts or declines a player's request to be marked present (UC-18), as any captain or an admin:
- * practices are the club's (ADR-0008). Accepting marks the player present (website hook).
+ * Accepts or declines a player's request to be marked present (UC-18), as a captain of the
+ * practice's team or an admin (ADR-0008). Accepting marks the player present (website hook).
  */
 export async function decideCorrectionAction(
   input: unknown,
@@ -133,9 +134,11 @@ export async function decideCorrectionAction(
     const correction = await backendRequest({
       path: `/attendance-corrections/${String(correctionId)}?depth=0`,
       auth,
-      schema: z.object({ status: z.string() }),
+      schema: z.object({ status: z.string(), team: relationIdSchema.nullish() }),
     })
-    if (!canManagePractices(actor) || correction.status !== 'requested') {
+    const teamId =
+      correction.team === null || correction.team === undefined ? null : String(correction.team)
+    if (!canManagePractice(actor, teamId) || correction.status !== 'requested') {
       return { status: 'invalid' }
     }
     await backendRequest({

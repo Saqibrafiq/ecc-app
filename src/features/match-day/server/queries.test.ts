@@ -4,7 +4,10 @@ type Mocks = { isConfigured: boolean; access: { kind: string; actor?: object }; 
 
 const mocks = vi.hoisted<Mocks>(() => ({
   isConfigured: true,
-  access: { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } },
+  access: {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  },
   load: vi.fn(),
 }))
 
@@ -23,7 +26,10 @@ const { getMatchDay } = await import('./queries')
 
 beforeEach(() => {
   mocks.isConfigured = true
-  mocks.access = { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } }
+  mocks.access = {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  }
   mocks.load.mockReset()
 })
 

@@ -7,8 +7,6 @@ import { buildWeek, type WeekInput } from './build-week'
 
 const ECC_I: Team = { id: 'ecc-1', name: 'ECC I' }
 const ECC_II: Team = { id: 'ecc-2', name: 'ECC II' }
-/** Practices are the club's (ADR-0008). */
-const CLUB: Team = { id: 'club', name: 'ECC' }
 /** The member plays in ECC I's league squad; ECC I also has a T20 squad, ECC II its own. */
 const SQUAD_I: Team = { id: '3', name: 'BCV Regionalliga Bayern' }
 const SQUAD_I_T20: Team = { id: '1', name: 'BCV T20 Regionalliga Bayern' }
@@ -30,7 +28,7 @@ const MATCH: ScheduledEvent = {
 const PRACTICE: ScheduledEvent = {
   id: 'p-week',
   kind: 'practice',
-  team: CLUB,
+  team: ECC_I,
   date: day('2027-05-05'),
   startTime: time('18:30'),
   ground: 'Erlangen',
@@ -55,6 +53,7 @@ function week(overrides: Partial<WeekInput> = {}) {
     // Monday 3 May 2027, 10:00 in Erlangen.
     now: new Date('2027-05-03T08:00:00Z'),
     ownSquad: SQUAD_I,
+    ownTeamId: ECC_I.id,
     events: [OTHER_MATCH, MATCH, PRACTICE],
     answers: {},
     practices: PRACTICES,
@@ -73,11 +72,19 @@ describe('buildWeek', () => {
     expect(result.otherEvents.map((event) => event.id)).toEqual(['m3'])
   })
 
-  it("leaves a practice the member's, only while it prepares their squad's match", () => {
+  it("keeps their team's practice the member's in a week their squad does not play", () => {
     const result = week({ events: [PRACTICE, OTHER_MATCH] })
 
-    expect(result.ownEvents).toEqual([])
-    expect(result.otherEvents.map((event) => event.id)).toEqual(['p-week', 'm2'])
+    expect(result.ownEvents.map((event) => event.id)).toEqual(['p-week'])
+    expect(result.otherEvents.map((event) => event.id)).toEqual(['m2'])
+  })
+
+  it("leaves the other team's practice open to join, but not the member's to answer", () => {
+    const eccII = { ...PRACTICE, id: 'p-ii', team: ECC_II, date: day('2027-05-06') }
+    const result = week({ events: [MATCH, eccII] })
+
+    expect(result.ownEvents.map((event) => event.id)).toEqual(['m1'])
+    expect(result.otherEvents.map((event) => event.id)).toEqual(['p-ii'])
   })
 
   it('lays out Monday to Sunday with today and the own squad’s events marked', () => {
@@ -100,8 +107,8 @@ describe('buildWeek', () => {
     expect(days[6]?.markers).toEqual([])
   })
 
-  it("marks the practice for another squad's match too: practices are open to every member", () => {
-    const thursday = { ...PRACTICE, id: 'p-ii', date: day('2027-05-06') }
+  it("marks the other team's practice too: practices are open to every member", () => {
+    const thursday = { ...PRACTICE, id: 'p-ii', team: ECC_II, date: day('2027-05-06') }
 
     expect(week({ events: [OTHER_MATCH, MATCH, PRACTICE, thursday] }).days[3]?.markers).toEqual([
       { kind: 'practice', isOwnSquad: false },

@@ -28,7 +28,7 @@ vi.mock('@/features/week', async () => ({
 
 import type * as Week from '@/features/week'
 
-const { canManagePractices, canManageSquad, getTeamAccess } = await import('./team-access')
+const { canManagePractice, canManageSquad, getTeamAccess } = await import('./team-access')
 
 const MEMBER: Member = {
   id: 27,
@@ -40,6 +40,7 @@ const MEMBER: Member = {
 
 const seasonSquad = (id: string, overrides: Partial<SeasonSquad> = {}): SeasonSquad => ({
   squad: { id, name: `Competition ${id}` },
+  team: { id: id === '4' ? '14' : '1', name: id === '4' ? 'ECC II' : 'ECC I' },
   playerIds: [114, 115],
   captainId: null,
   viceCaptainId: null,
@@ -58,7 +59,7 @@ describe('getTeamAccess', () => {
   it("lets a captain in for this season's squad they lead", async () => {
     await expect(getTeamAccess()).resolves.toEqual({
       kind: 'allowed',
-      actor: { token: 'jwt', squadIds: ['3'], isAdmin: false },
+      actor: { token: 'jwt', squadIds: ['3'], teamIds: ['1'], isAdmin: false },
     })
     expect(mocks.seasons).toEqual(['2027'])
   })
@@ -72,7 +73,14 @@ describe('getTeamAccess', () => {
     ]
     await expect(getTeamAccess()).resolves.toEqual({
       kind: 'allowed',
-      actor: { token: 'jwt', squadIds: ['3'], isAdmin: false },
+      actor: { token: 'jwt', squadIds: ['3'], teamIds: ['1'], isAdmin: false },
+    })
+  })
+
+  it("names a team once for a captain of both its squads (ECC I's 50 and T20)", async () => {
+    mocks.squads = [seasonSquad('3', { captainId: 114 }), seasonSquad('1', { captainId: 114 })]
+    await expect(getTeamAccess()).resolves.toMatchObject({
+      actor: { squadIds: ['3', '1'], teamIds: ['1'] },
     })
   })
 
@@ -80,7 +88,7 @@ describe('getTeamAccess', () => {
     mocks.member = { ...MEMBER, role: 'admin' }
     await expect(getTeamAccess()).resolves.toEqual({
       kind: 'allowed',
-      actor: { token: 'jwt', squadIds: [], isAdmin: true },
+      actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true },
     })
     expect(mocks.seasons).toEqual([])
   })
@@ -105,19 +113,24 @@ describe('getTeamAccess', () => {
 
 describe('canManageSquad', () => {
   it('allows a captain the squad they lead and an admin any squad', () => {
-    const captain = { token: 't', squadIds: ['3'], isAdmin: false }
+    const captain = { token: 't', squadIds: ['3'], teamIds: ['1'], isAdmin: false }
 
     expect(canManageSquad(captain, '3')).toBe(true)
     expect(canManageSquad(captain, '4')).toBe(false)
     expect(canManageSquad(captain, undefined)).toBe(false)
-    expect(canManageSquad({ token: 't', squadIds: [], isAdmin: true }, '4')).toBe(true)
+    expect(canManageSquad({ token: 't', squadIds: [], teamIds: [], isAdmin: true }, '4')).toBe(true)
   })
 })
 
-describe('canManagePractices', () => {
-  it("allows any captain and an admin the club's practices", () => {
-    expect(canManagePractices({ token: 't', squadIds: ['4'], isAdmin: false })).toBe(true)
-    expect(canManagePractices({ token: 't', squadIds: [], isAdmin: true })).toBe(true)
-    expect(canManagePractices({ token: 't', squadIds: [], isAdmin: false })).toBe(false)
+describe('canManagePractice', () => {
+  it("allows a captain their team's practice only, and an admin every practice", () => {
+    const captain = { token: 't', squadIds: ['4'], teamIds: ['14'], isAdmin: false }
+
+    expect(canManagePractice(captain, '14')).toBe(true)
+    expect(canManagePractice(captain, '1')).toBe(false)
+    expect(canManagePractice(captain, null)).toBe(false)
+    expect(canManagePractice({ token: 't', squadIds: [], teamIds: [], isAdmin: true }, '1')).toBe(
+      true,
+    )
   })
 })

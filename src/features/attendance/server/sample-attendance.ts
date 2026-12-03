@@ -45,6 +45,7 @@ export function getSampleLedger(realNow: Date): AttendanceLedger {
 
   return buildLedger({
     squad: { id: '3', name: 'BCV Regionalliga Bayern' },
+    teamId: 'ecc-1',
     now,
     today,
     seasonStart: addDays(monday, -WEEKS_SHOWN * DAYS_PER_WEEK),

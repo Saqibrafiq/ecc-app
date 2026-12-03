@@ -6,7 +6,7 @@ type Mocks = { isConfigured: boolean; access: BoardAccess; matches: Mock; squad:
 
 const mocks = vi.hoisted<Mocks>(() => ({
   isConfigured: true,
-  access: { kind: 'board', actor: { token: 'jwt', squadIds: [], isAdmin: true } },
+  access: { kind: 'board', actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true } },
   matches: vi.fn(),
   squad: vi.fn(),
 }))
@@ -31,7 +31,10 @@ const { getBoard, getBoardSquad, isBoardMember } = await import('./queries')
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.isConfigured = true
-  mocks.access = { kind: 'board', actor: { token: 'jwt', squadIds: [], isAdmin: true } }
+  mocks.access = {
+    kind: 'board',
+    actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true },
+  }
 })
 
 describe('in the preview', () => {

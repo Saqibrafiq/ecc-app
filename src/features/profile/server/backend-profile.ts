@@ -50,7 +50,7 @@ export async function getBackendProfile(member: Member, token: string): Promise<
   return {
     ...base,
     name: member.name ?? player.name,
-    squadName: findPlayerSquad(squads, playerId)?.name ?? null,
+    squadName: findPlayerSquad(squads, playerId)?.squad.name ?? null,
     captainOfName: ledNames.length === 0 ? null : ledNames.join(' · '),
     playerName: player.name,
   }

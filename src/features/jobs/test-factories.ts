@@ -8,11 +8,9 @@ export const ECC_II = { id: '14', name: 'ECC II' }
 /** The season squads (ADR-0008), named and identified by their competition. */
 export const SQUAD_I = { id: '3', name: 'BCV Regionalliga Bayern' }
 export const SQUAD_II = { id: '4', name: 'BCV T20 1. Verbandsliga' }
-/** Practices are the club's, open to every member. */
-export const CLUB = { id: 'club', name: 'ECC' }
-
-// The week of Monday 9 November 2026: ECC I's squad plays Saturday, prepared by the club's
-// Wednesday practice; ECC II's plays Sunday, prepared by Thursday's (R-1). Answers for both matches close at the end of Tuesday.
+// The week of Monday 9 November 2026: ECC I's squad plays Saturday, after ECC I's Wednesday
+// practice; ECC II's plays Sunday, after ECC II's Thursday practice (R-1). Answers for both
+// matches close at the end of Tuesday.
 export const MATCH_I: ScheduledEvent = {
   id: 'fixture-60',
   kind: 'match',
@@ -27,7 +25,7 @@ export const MATCH_I: ScheduledEvent = {
 export const PRACTICE_I: ScheduledEvent = {
   id: 'practice-7',
   kind: 'practice',
-  team: CLUB,
+  team: ECC_I,
   date: day('2026-11-11'),
   startTime: time('18:30'),
   ground: 'Erlangen',
@@ -43,19 +41,44 @@ export const MATCH_II: ScheduledEvent = {
 export const PRACTICE_II: ScheduledEvent = {
   ...PRACTICE_I,
   id: 'practice-8',
+  team: ECC_II,
   date: day('2026-11-12'),
 }
 
+/** The ECC team of each season squad: squad 3 is ECC I's, squad 4 ECC II's. */
+const TEAM_OF_SQUAD: Readonly<Record<string, string>> = { '3': ECC_I.id, '4': ECC_II.id }
+const teamOf = (squadId: string | null) =>
+  squadId === null ? null : (TEAM_OF_SQUAD[squadId] ?? null)
+
+/** A member with their squad's team and the teams of the squads they lead. */
+export function member(
+  userId: number,
+  playerId: number | null,
+  squadId: string | null,
+  overrides: Partial<Pick<JobMember, 'ledSquadIds' | 'isBoard'>> = {},
+): JobMember {
+  const ledSquadIds = overrides.ledSquadIds ?? []
+  return {
+    userId,
+    playerId,
+    squadId,
+    teamId: teamOf(squadId),
+    ledSquadIds,
+    ledTeamIds: [...new Set(ledSquadIds.flatMap((id) => teamOf(id) ?? []))],
+    isBoard: overrides.isBoard ?? false,
+  }
+}
+
 export const MEMBERS: JobMember[] = [
-  { userId: 1, playerId: 101, squadId: '3', ledSquadIds: ['3'], isBoard: false },
-  { userId: 2, playerId: 102, squadId: '3', ledSquadIds: [], isBoard: false },
-  { userId: 3, playerId: 103, squadId: '4', ledSquadIds: ['4'], isBoard: false },
+  member(1, 101, '3', { ledSquadIds: ['3'] }),
+  member(2, 102, '3'),
+  member(3, 103, '4', { ledSquadIds: ['4'] }),
   // Not linked to a player yet, and linked but in no squad: nothing to answer.
-  { userId: 4, playerId: null, squadId: null, ledSquadIds: [], isBoard: false },
-  { userId: 5, playerId: 105, squadId: null, ledSquadIds: [], isBoard: false },
+  member(4, null, null),
+  member(5, 105, null),
   // The Board: two admins, one of whom also plays.
-  { userId: 6, playerId: null, squadId: null, ledSquadIds: [], isBoard: true },
-  { userId: 7, playerId: 107, squadId: '4', ledSquadIds: [], isBoard: true },
+  member(6, null, null, { isBoard: true }),
+  member(7, 107, '4', { isBoard: true }),
 ]
 
 /** An instant in Erlangen (CET, UTC+1 in November). */

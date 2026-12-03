@@ -13,7 +13,10 @@ type Mocks = {
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
-  access: { kind: 'allowed', actor: { squadIds: ['3'], token: 'jwt', isAdmin: false } },
+  access: {
+    kind: 'allowed',
+    actor: { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false },
+  },
   checkIn: vi.fn(),
   selection: vi.fn(),
   request: vi.fn(),
@@ -47,7 +50,7 @@ import type * as TeamAccessModule from './team-access'
 const { BackendError } = await import('@/shared/backend/client')
 const { decideCorrectionAction, saveCheckInAction, submitSquadAction } = await import('./actions')
 
-const CAPTAIN = { squadIds: ['3'], token: 'jwt', isAdmin: false }
+const CAPTAIN = { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false }
 
 function checkInData(overrides: { canCheckIn?: boolean; isRecorded?: boolean } = {}) {
   return {
@@ -307,10 +310,25 @@ describe('decideCorrectionAction', () => {
     )
   })
 
-  it("decides a request for any of the club's practices, as any captain", async () => {
-    mocks.request.mockResolvedValueOnce({ team: null, status: 'requested' })
+  it("refuses a request at the other team's practice, or one without a team", async () => {
+    for (const team of [14, null]) {
+      mocks.request.mockResolvedValueOnce({ team, status: 'requested' })
 
-    await expect(decideCorrectionAction({ correctionId: 3, isAccepted: false })).resolves.toEqual({
+      await expect(decideCorrectionAction({ correctionId: 3, isAccepted: false })).resolves.toEqual(
+        { status: 'invalid' },
+      )
+    }
+    expect(mocks.request).toHaveBeenCalledTimes(2)
+  })
+
+  it("lets an admin decide a request at any team's practice", async () => {
+    mocks.access = {
+      kind: 'allowed',
+      actor: { ...CAPTAIN, squadIds: [], teamIds: [], isAdmin: true },
+    }
+    mocks.request.mockResolvedValueOnce({ team: 14, status: 'requested' }).mockResolvedValueOnce({})
+
+    await expect(decideCorrectionAction({ correctionId: 3, isAccepted: true })).resolves.toEqual({
       status: 'decided',
     })
   })

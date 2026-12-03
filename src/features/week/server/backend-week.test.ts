@@ -45,13 +45,22 @@ const practice = (id: number, teamId: number, day: string, extra: object = {}) =
   ...extra,
 })
 
-/** The 2026 season's squads (ADR-0008): the member plays in competition 3's. */
+/** The 2026 season's squads (ADR-0008): the member plays in competition 3's, ECC I's. */
 const SEASON_SQUADS = [
-  { competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' }, players: [52, 53] },
-  { competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' }, players: [70] },
+  {
+    competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' },
+    team: { id: 1, shortName: 'ECC-I' },
+    players: [52, 53],
+  },
+  {
+    competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' },
+    team: { id: 14, shortName: 'ECC-II' },
+    players: [70],
+  },
 ]
 
 type Responses = {
+  fixtures?: unknown[]
   seasonSquads?: unknown[]
   weekPractices?: unknown[][]
   answers?: unknown[]
@@ -61,6 +70,7 @@ type Responses = {
 
 /** A fake backend that answers by path; repeated reads of the week's practices pop in order. */
 function backend({
+  fixtures = FIXTURES,
   seasonSquads = SEASON_SQUADS,
   weekPractices = [[]],
   answers = [],
@@ -83,7 +93,7 @@ function backend({
     if (path.startsWith('/fixtures') && path.includes('competition%5D')) {
       return respond({ docs: nextMatch })
     }
-    if (path.startsWith('/fixtures')) return respond({ docs: FIXTURES })
+    if (path.startsWith('/fixtures')) return respond({ docs: fixtures })
     // The season's practices, every team's: the only practice read without an end date.
     if (path.startsWith('/practice-sessions?') && !path.includes('less_than')) {
       return respond({
@@ -139,6 +149,26 @@ describe('getBackendWeek', () => {
     expect(result.week.ownEvents.map((event) => event.id)).toEqual(['practice-5', 'fixture-12'])
     expect(result.week.otherEvents.map((event) => event.id)).toEqual(['practice-6', 'fixture-13'])
     expect(result.week.ownSquad).toEqual({ id: '3', name: 'BCV Regionalliga Bayern' })
+  })
+
+  it("puts a team's practice on its default day in a week it has no weekend match", async () => {
+    backend({ fixtures: [FIXTURES[0]] })
+
+    await getBackendWeek(MEMBER, NOW)
+
+    expect(posts().map((post) => post.body)).toEqual([
+      { team: 1, date: '2026-11-11T12:00:00.000Z', startTime: '18:30', fixture: 12 },
+      // ECC II has no match this week: its practice is on Thursday, for no fixture (R-1).
+      { team: 14, date: '2026-11-12T12:00:00.000Z', startTime: '18:30', fixture: undefined },
+    ])
+  })
+
+  it('creates no practice once the season has no fixture left', async () => {
+    backend({ fixtures: [] })
+
+    await getBackendWeek(MEMBER, NOW)
+
+    expect(posts()).toEqual([])
   })
 
   it('creates nothing when the practices already exist, and hides cancelled ones', async () => {
@@ -203,15 +233,28 @@ describe('getBackendWeek', () => {
     })
   })
 
-  it('runs every member read as the member', async () => {
+  it('runs every member read as the member, and only the practice planning as the service', async () => {
     backend({ weekPractices: [[practice(5, 1, '2026-11-11'), practice(6, 14, '2026-11-12')]] })
 
     await getBackendWeek(MEMBER, NOW)
 
-    const memberReads = request.mock.calls
-      .map(([options]) => options as { path: string; auth?: { as: string } })
-      .filter((options) => !options.path.startsWith('/practice-sessions?limit=300&where%5Bdate'))
-    expect(memberReads.every((options) => options.auth?.as === 'member')).toBe(true)
+    const reads = request.mock.calls.map(
+      ([options]) => options as { path: string; auth?: { as: string } },
+    )
+    const serviceReads = reads.filter((options) => options.auth?.as === 'service')
+    // The week's practices, whether the season goes on, and which teams have a squad.
+    expect([...new Set(serviceReads.map((options) => options.path.split('?')[0]))].sort()).toEqual([
+      '/fixtures',
+      '/practice-sessions',
+      '/season-squads',
+    ])
+    expect(
+      reads
+        .filter((options) => options.auth?.as !== 'service')
+        .every((options) => {
+          return options.auth?.as === 'member'
+        }),
+    ).toBe(true)
   })
 
   it('reads no squads in a week without matches', async () => {

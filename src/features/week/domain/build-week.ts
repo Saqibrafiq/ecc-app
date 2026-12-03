@@ -4,7 +4,6 @@ import {
   getAvailabilityDeadline,
   getCountdown,
   getLocalDate,
-  getPracticeDate,
   getPracticeDeadline,
   isOpen,
   type LocalDate,
@@ -32,6 +31,8 @@ export type WeekInput = {
   now: Date
   /** The member's season squad, named by its competition (ADR-0008). */
   ownSquad: Team
+  /** The ECC team of that squad: its weekly practice is the member's own (ADR-0008). */
+  ownTeamId: string
   /** Every team's events this week. */
   events: readonly ScheduledEvent[]
   /** The member's answers, by event id. */
@@ -52,29 +53,23 @@ export function getEventDeadline(event: ScheduledEvent): Date {
 }
 
 /**
- * Whether an event is the member's own (ADR-0008): their squad's match, or the practice that
- * prepares one. The club's other practices stay open to join, but are not theirs to answer.
+ * Whether an event is the member's own (ADR-0008): their squad's match, or their team's weekly
+ * practice. The other team's practice stays open to join, but is not theirs to answer.
  */
-function isOwnSquadEvent(
-  event: ScheduledEvent,
-  ownSquad: Team,
-  ownPracticeDates: ReadonlySet<LocalDate>,
-): boolean {
-  return event.kind === 'match' ? event.squad?.id === ownSquad.id : ownPracticeDates.has(event.date)
+function isOwnSquadEvent(event: ScheduledEvent, input: WeekInput): boolean {
+  return event.kind === 'match'
+    ? event.squad?.id === input.ownSquad.id
+    : event.team.id === input.ownTeamId
 }
 
-function toWeekEvent(
-  event: ScheduledEvent,
-  input: WeekInput,
-  ownPracticeDates: ReadonlySet<LocalDate>,
-): WeekEvent {
+function toWeekEvent(event: ScheduledEvent, input: WeekInput): WeekEvent {
   const closesAt = getEventDeadline(event)
   const answer = input.answers[event.id]
   return {
     ...event,
     closesAt: closesAt.toISOString(),
     isOpen: isOpen(input.now, closesAt),
-    isOwnSquad: isOwnSquadEvent(event, input.ownSquad, ownPracticeDates),
+    isOwnSquad: isOwnSquadEvent(event, input),
     answer: answer?.answer ?? null,
     reason: answer?.reason ?? null,
     announcement: input.announcements?.get(event.id) ?? null,
@@ -118,14 +113,7 @@ function getAttendance(input: WeekInput, events: readonly WeekEvent[], today: Lo
 export function buildWeek(input: WeekInput): MyWeek {
   const today = getLocalDate(input.now)
   const monday = startOfWeek(today)
-  const ownPracticeDates = new Set(
-    input.events
-      .filter((event) => event.kind === 'match' && event.squad?.id === input.ownSquad.id)
-      .flatMap((match) => getPracticeDate(match.date) ?? []),
-  )
-  const events = [...input.events]
-    .sort(byDateAndTime)
-    .map((event) => toWeekEvent(event, input, ownPracticeDates))
+  const events = [...input.events].sort(byDateAndTime).map((event) => toWeekEvent(event, input))
   const ownEvents = events.filter((event) => event.isOwnSquad)
   const otherEvents = events.filter((event) => !event.isOwnSquad)
 

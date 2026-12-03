@@ -18,7 +18,7 @@ export type EventCardProps = {
   reason: string | null
   /** Why the last answer was not saved, if it was not. */
   error?: string
-  /** For a practice: the day of the match it prepares for, e.g. "Saturday". */
+  /** For the own team's practice: the day of the squad's match after it, e.g. "Saturday". */
   forMatchDay?: string
   onAnswer: (answer: Answer) => void
   onClear: () => void

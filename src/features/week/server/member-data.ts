@@ -7,15 +7,15 @@ import { type BackendAuth, backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
-import type { ScheduledEvent, SquadAnnouncement, Team } from '../types'
+import type { ScheduledEvent, SquadAnnouncement } from '../types'
 import { answerDocSchema, fixtureDocSchema, toAnswerMap, toMatchEvent } from './map-backend'
-import { findPlayerSquad, getSeasonSquads } from './season-squads'
+import { findPlayerSquad, getSeasonSquads, type SeasonSquad } from './season-squads'
 
 /** A member whose own records (squad, answers, attendance) are read with their session. */
 export type MemberRef = { playerId: number; token: string }
 
 /** The member's season squad (ADR-0008), or `null` while the Board has not put them in one. */
-export async function getOwnSquad(member: MemberRef, season: string): Promise<Team | null> {
+export async function getOwnSquad(member: MemberRef, season: string): Promise<SeasonSquad | null> {
   const squads = await getSeasonSquads({ as: 'member', token: member.token }, season)
   return findPlayerSquad(squads, member.playerId)
 }
