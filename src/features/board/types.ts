@@ -3,6 +3,8 @@ import type { Candidate, SquadSelection, SquadStatus } from '@/features/team'
 import type { ScheduledEvent } from '@/features/week'
 import type { PlayingRole } from '@/shared/ui/role-icon'
 
+import type { SeasonSquadDraft } from './domain/season-squads'
+
 /** One of the week's matches as the Board sees it: where its squad stands. */
 export type BoardMatch = {
   event: ScheduledEvent
@@ -41,3 +43,25 @@ export type BoardActions = {
     isAllowed: boolean
   }) => Promise<BoardActionResult>
 }
+
+/** A player the Board can put in a squad. */
+export type SquadPlayer = { id: number; name: string }
+
+/** A competition of the season with its squad as stored, or empty while not created (ADR-0008). */
+export type SeasonSquadEntry = SeasonSquadDraft & {
+  competitionName: string
+  isCreated: boolean
+}
+
+/** The Board's season squads: every competition of the season, the club teams and the players. */
+export type SeasonSquadsOverview = {
+  season: string
+  teams: { id: number; name: string }[]
+  players: SquadPlayer[]
+  squads: SeasonSquadEntry[]
+}
+
+/** How saving a squad went; `refused` carries the website's reason. */
+export type SeasonSquadOutcome = 'saved' | 'invalid' | 'refused' | 'unauthorized' | 'error'
+export type SaveSeasonSquadResult = { status: SeasonSquadOutcome; reason?: string }
+export type SaveSeasonSquad = (draft: SeasonSquadDraft) => Promise<SaveSeasonSquadResult>

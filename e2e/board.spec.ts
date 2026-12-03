@@ -65,3 +65,55 @@ test.describe("the Board's squads", () => {
     expect(sheetScan.violations).toEqual([])
   })
 })
+
+test.describe("the Board's season squads", () => {
+  test('creates a squad: team, a player who is in no squad yet, the captain', async ({ page }) => {
+    await page.goto('/board')
+    await page.getByRole('link', { name: 'Season squads' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Season squads' })).toBeVisible()
+    await expect(page).toHaveTitle('Season squads')
+
+    await page.getByRole('link', { name: 'Create squad' }).click()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'BCV T20 1. Verbandsliga' }),
+    ).toBeVisible()
+    await page.getByRole('radio', { name: 'ECC II' }).click()
+
+    await page.getByRole('button', { name: 'Add' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Add players' })
+    await expect(sheet.getByRole('button', { name: /Ali Shan/ })).toBeDisabled()
+    await sheet.getByRole('button', { name: /Jimmy Joshi/ }).click()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Jimmy Joshi as captain' }).click()
+    await page.getByRole('button', { name: 'Create squad' }).click()
+    await expect(page.getByRole('status')).toHaveText('Squad saved.')
+  })
+
+  test('speaks German under /de', async ({ page }) => {
+    await page.goto('/de/board/season-squads')
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Saisonkader' })).toBeVisible()
+  })
+
+  test('has no accessibility violations on the season squad screens', async ({ page }) => {
+    for (const path of [
+      '/board/season-squads',
+      '/board/season-squads/3',
+      '/board/season-squads/99',
+    ]) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect((await scan(page)).violations, path).toEqual([])
+    }
+
+    await page.goto('/board/season-squads/3')
+    await page.getByRole('button', { name: 'Add' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    const sheetScan = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .withTags(TAGS)
+      .analyze()
+    expect(sheetScan.violations).toEqual([])
+  })
+})
