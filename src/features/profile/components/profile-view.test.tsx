@@ -87,7 +87,8 @@ describe('ProfileView', () => {
   it.each<[Partial<Profile>, string]>([
     [{ role: 'admin', captainOfName: null }, 'Board'],
     [{ role: 'player', captainOfName: null }, 'Player'],
-    [{ role: 'captain', captainOfName: null, squad: null }, 'Captain'],
+    // The account's old captain role: without a squad to lead, a player like any other.
+    [{ role: 'captain', captainOfName: null, squad: null }, 'Player'],
   ])('names the role %#', (profile, role) => {
     render(profile)
 

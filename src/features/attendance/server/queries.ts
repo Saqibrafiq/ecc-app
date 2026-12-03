@@ -25,9 +25,6 @@ export async function getMyLedger(realNow: Date = getNow()): Promise<LedgerResul
   if (!member || !token) return { kind: 'signed-out' }
   if (member.playerId === null) return { kind: 'unlinked' }
 
-  const result = await getBackendLedger(
-    { playerId: member.playerId, token, isCaptain: member.role === 'captain' },
-    realNow,
-  )
+  const result = await getBackendLedger({ playerId: member.playerId, token }, realNow)
   return result.kind === 'no-squad' ? result : { ...result, isPreview: false }
 }

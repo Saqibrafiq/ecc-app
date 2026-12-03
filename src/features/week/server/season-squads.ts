@@ -102,10 +102,14 @@ export function getLedTeamIds(squads: readonly SeasonSquad[], playerId: number):
   return [...new Set(getLedSquads(squads, playerId).map((squad) => squad.team.id))]
 }
 
-function getLedSquads(squads: readonly SeasonSquad[], playerId: number): SeasonSquad[] {
-  return squads.filter(
-    (squad) =>
-      squad.captainId === playerId ||
-      (squad.viceCaptainId === playerId && squad.isViceCaptainStandingIn),
+/** Whether a player leads a squad: its captain, or its vice-captain while standing in. */
+export function leadsSquad(squad: SeasonSquad, playerId: number): boolean {
+  return (
+    squad.captainId === playerId ||
+    (squad.viceCaptainId === playerId && squad.isViceCaptainStandingIn)
   )
+}
+
+function getLedSquads(squads: readonly SeasonSquad[], playerId: number): SeasonSquad[] {
+  return squads.filter((squad) => leadsSquad(squad, playerId))
 }
