@@ -6,7 +6,7 @@
 | Fixture            | Spiel / Begegnung         | A scheduled league match of an ECC team, maintained on the website.                                                     |
 | Double-header      | Doppelspieltag            | Two matches between the same two teams on one day, common in T20 leagues; the season shows one fixture, two results.    |
 | Season             | Saison                    | The calendar year's matches; the app counts the attendance rule and the season screen from 1 January.                   |
-| Practice           | Training                  | The weekly team training: Wednesday before a Saturday match, Thursday before a Sunday match.                            |
+| Practice           | Training                  | A team's weekly training, run by its captains; its day follows the team's match (R-1).                                  |
 | Availability       | Verfügbarkeit             | A member's answer for a match or practice: Going or Not going (with reason).                                            |
 | Going / Not going  | Dabei / Nicht dabei       | The two possible answers.                                                                                               |
 | Attendance         | Anwesenheit               | Whether a player was at a practice, marked by the captain.                                                              |

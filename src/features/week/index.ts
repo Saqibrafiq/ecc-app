@@ -10,7 +10,6 @@ export {
 } from './server/club-schedule'
 export {
   answerDocSchema,
-  CLUB_PRACTICE_TEAM,
   fixtureDocSchema,
   getPracticeTeam,
   type PracticeDoc,
@@ -31,6 +30,7 @@ export { getMyWeek, type WeekResult } from './server/queries'
 export {
   findPlayerSquad,
   getLedSquadIds,
+  getLedTeamIds,
   getSeason,
   getSeasonSquads,
   type SeasonSquad,

@@ -23,8 +23,6 @@ const ECC_II: Team = { id: 'ecc-2', name: 'ECC II' }
 /** The sample member's season squad (ADR-0008), and ECC II's. */
 const SQUAD_I: Team = { id: 'sample-squad-1', name: 'BCV Regionalliga Bayern' }
 const SQUAD_II: Team = { id: 'sample-squad-2', name: 'BCV T20 1. Verbandsliga' }
-/** Practices are the club's, open to every member. */
-const CLUB: Team = { id: 'club', name: 'ECC' }
 const PREVIEW_TIME = toLocalTime('10:00')
 const PRACTICE_TIME = toLocalTime('18:30')
 const DAYS_PER_WEEK = 7
@@ -43,7 +41,7 @@ function sampleEvents(monday: LocalDate): ScheduledEvent[] {
     {
       id: 'sample-ecc1-practice',
       kind: 'practice',
-      team: CLUB,
+      team: ECC_I,
       date: addDays(monday, 2),
       startTime: PRACTICE_TIME,
       ground: 'Erlangen ground',
@@ -64,7 +62,7 @@ function sampleEvents(monday: LocalDate): ScheduledEvent[] {
     {
       id: 'sample-ecc2-practice',
       kind: 'practice',
-      team: CLUB,
+      team: ECC_II,
       date: addDays(monday, 3),
       startTime: PRACTICE_TIME,
       ground: 'Erlangen ground',
@@ -99,6 +97,7 @@ export function getSampleWeekInput(now: Date): WeekInput {
   return {
     now,
     ownSquad: SQUAD_I,
+    ownTeamId: ECC_I.id,
     events: sampleEvents(monday),
     answers: {},
     practices: [

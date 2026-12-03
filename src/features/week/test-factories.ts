@@ -10,8 +10,6 @@ export const ECC_III: Team = { id: '72', name: 'ECC III' }
 export const SQUAD_I: Team = { id: '3', name: 'BCV Regionalliga Bayern' }
 export const SQUAD_II: Team = { id: '4', name: 'BCV T20 1. Verbandsliga' }
 export const SQUAD_III: Team = { id: '5', name: 'BCV 2. Verbandsliga' }
-/** Practices are the club's. */
-export const CLUB: Team = { id: 'club', name: 'ECC' }
 
 export const MATCH: ScheduledEvent = {
   id: 'fixture-12',
@@ -30,7 +28,7 @@ export const MATCH: ScheduledEvent = {
 export const PRACTICE: ScheduledEvent = {
   id: 'practice-5',
   kind: 'practice',
-  team: CLUB,
+  team: ECC_I,
   date: day('2026-11-11'),
   startTime: time('18:30'),
   ground: 'Erlangen',
@@ -44,6 +42,7 @@ export function makeWeek(events: readonly ScheduledEvent[] = [PRACTICE, MATCH]):
   return buildWeek({
     now: MONDAY_MORNING,
     ownSquad: SQUAD_I,
+    ownTeamId: ECC_I.id,
     events,
     answers: {},
     practices: [

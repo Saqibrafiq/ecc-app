@@ -15,6 +15,7 @@ import {
   findPlayerSquad,
   getClubSchedule,
   getLedSquadIds,
+  getLedTeamIds,
   getPracticeTeam,
   getSeason,
   getSeasonPractices,
@@ -27,7 +28,6 @@ import { backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
-import { getPreparedSquadIds } from '../domain/recipients'
 import type { JobMember, SquadAttendance, SquadState, TickInput } from '../types'
 
 const SERVICE = { as: 'service' } as const
@@ -78,11 +78,14 @@ async function getMembers(squads: readonly SeasonSquad[]): Promise<JobMember[]> 
   })
   return docs.map((doc) => {
     const playerId = doc.player ?? null
+    const own = playerId === null ? null : findPlayerSquad(squads, playerId)
     return {
       userId: doc.id,
       playerId,
-      squadId: playerId === null ? null : (findPlayerSquad(squads, playerId)?.id ?? null),
+      squadId: own?.squad.id ?? null,
+      teamId: own?.team.id ?? null,
       ledSquadIds: playerId === null ? [] : getLedSquadIds(squads, playerId),
+      ledTeamIds: playerId === null ? [] : getLedTeamIds(squads, playerId),
       isBoard: doc.role === 'admin',
     }
   })
@@ -192,17 +195,23 @@ async function getClubAttendance(
 }
 
 /**
- * What the attendance warnings need for a squad once a practice it prepares is recorded (UC-8):
- * the club's attendance, and who is selectable anyway this week.
+ * What the attendance warnings need for a squad once its team's practice is recorded (UC-8): the
+ * club's attendance, and who is selectable anyway this week.
  */
 async function getAttendanceOf(
-  squadId: string,
+  squad: SeasonSquad,
   monday: LocalDate,
   club: ClubAttendance,
   exceptions: readonly number[],
 ): Promise<SquadAttendance> {
+  const squadId = squad.squad.id
   const carriedOver = await getCarriedOver(squadId, monday)
-  return { squadId, ...club, selectableAnyway: new Set([...carriedOver, ...exceptions]) }
+  return {
+    squadId,
+    teamId: squad.team.id,
+    ...club,
+    selectableAnyway: new Set([...carriedOver, ...exceptions]),
+  }
 }
 
 /**
@@ -239,24 +248,24 @@ export async function loadTickData(now: Date): Promise<TickInput> {
     matches
       .filter((match) => match.squad?.id === squadId)
       .flatMap((match) => squadOf.get(match.id)?.exceptions ?? [])
-  const recordedSquads = [
-    ...new Set(
-      practiceEvents
-        .filter((event) => recordedPracticeIds.has(event.id))
-        .flatMap((event) => getPreparedSquadIds(matches, event)),
-    ),
-  ]
+  const recordedTeamIds = new Set(
+    practiceEvents
+      .filter((event) => recordedPracticeIds.has(event.id))
+      .map((event) => event.team.id),
+  )
+  const recordedSquads = seasonSquads.filter((entry) => recordedTeamIds.has(entry.team.id))
+  const recordedSquadIds = new Set(recordedSquads.map((entry) => entry.squad.id))
   const club =
     recordedSquads.length === 0
       ? null
       : await getClubAttendance(
-          matches.filter((match) => recordedSquads.includes(match.squad?.id ?? '')),
+          matches.filter((match) => recordedSquadIds.has(match.squad?.id ?? '')),
           today,
         )
   const attendance = club
     ? await Promise.all(
-        recordedSquads.map((squadId) =>
-          getAttendanceOf(squadId, startOfWeek(today), club, exceptionsOf(squadId)),
+        recordedSquads.map((entry) =>
+          getAttendanceOf(entry, startOfWeek(today), club, exceptionsOf(entry.squad.id)),
         ),
       )
     : []

@@ -13,7 +13,7 @@ import { getEventDeadline } from '@/features/week'
 import type { DueNotification, TickInput } from '../types'
 import { planAttendanceWarnings } from './plan-attendance-warnings'
 import { planSquadNotices } from './plan-squad-notices'
-import { captainsOf, getPreparedSquadIds, isSquadEvent, squadOf } from './recipients'
+import { captainsOf, isOwnEvent, practiceCaptainsOf, squadOf } from './recipients'
 
 /** UC-6: the captain is asked to check in a practice from 21:00 on practice day. */
 export const CHECK_IN_TIME: LocalTime = toLocalTime('21:00')
@@ -22,14 +22,17 @@ const CATCH_UP_DAYS = 1
 
 const goingCount = (input: TickInput, eventId: string) => input.going.get(eventId)?.size ?? 0
 
-/** R-10: one reminder a day per member, listing every event of their squad still to answer. */
+/**
+ * R-10: one reminder a day per member, listing every event still to answer: their squad's matches
+ * and their team's practice.
+ */
 function planReminders(input: TickInput): DueNotification[] {
   return input.members.flatMap((member): DueNotification[] => {
-    const { playerId, squadId } = member
-    if (playerId === null || squadId === null) return []
+    const { playerId } = member
+    if (playerId === null) return []
     const answered = input.answers.get(playerId) ?? new Set<string>()
     const due = input.events
-      .filter((event) => isSquadEvent(input.events, event, squadId))
+      .filter((event) => isOwnEvent(event, member))
       .flatMap((event) => {
         const day = getDueReminderDay({
           now: input.now,
@@ -55,8 +58,8 @@ function planReminders(input: TickInput): DueNotification[] {
 }
 
 /**
- * UC-6: from 21:00 on practice day, the captains of the squads it prepares check in a practice not
- * yet recorded (any captain may, ADR-0008; these are the ones asked).
+ * UC-6: from 21:00 on practice day, the captains of the practice's team (ADR-0008) check in a
+ * practice not yet recorded.
  */
 function planCheckIns(input: TickInput): DueNotification[] {
   return input.events
@@ -67,15 +70,13 @@ function planCheckIns(input: TickInput): DueNotification[] {
       return input.now >= from && input.now < until
     })
     .flatMap((practice) =>
-      captainsOf(input.members, getPreparedSquadIds(input.events, practice)).map(
-        (captain): DueNotification => ({
-          kind: 'check-in',
-          key: `check-in:${practice.id}:${String(captain.userId)}`,
-          userId: captain.userId,
-          practice,
-          going: goingCount(input, practice.id),
-        }),
-      ),
+      practiceCaptainsOf(input.members, practice).map((captain): DueNotification => ({
+        kind: 'check-in',
+        key: `check-in:${practice.id}:${String(captain.userId)}`,
+        userId: captain.userId,
+        practice,
+        going: goingCount(input, practice.id),
+      })),
     )
 }
 

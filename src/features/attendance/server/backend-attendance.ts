@@ -86,15 +86,15 @@ export async function getCorrections(member: MemberRef): Promise<Map<string, Cor
 export async function getBackendLedger(member: LedgerMember, now: Date): Promise<BackendLedger> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today = getLocalDate(now)
-  const squad = await getOwnSquad(member, getSeason(today))
-  if (squad === null) return { kind: 'no-squad' }
+  const own = await getOwnSquad(member, getSeason(today))
+  if (own === null) return { kind: 'no-squad' }
 
   const seasonStart = getSeasonStart(today)
   const [practices, attended, corrections, matches, answers, targetsStartOn] = await Promise.all([
     getSeasonPractices(auth, seasonStart),
     getAttendedPracticeIds(member),
     getCorrections(member),
-    getSeasonMatches(auth, squad.id, seasonStart),
+    getSeasonMatches(auth, own.squad.id, seasonStart),
     getAnswers(member),
     getTargetsStartOn(auth),
   ])
@@ -103,7 +103,8 @@ export async function getBackendLedger(member: LedgerMember, now: Date): Promise
   return {
     kind: 'ledger',
     ledger: buildLedger({
-      squad,
+      squad: own.squad,
+      teamId: own.team.id,
       now,
       today,
       seasonStart,

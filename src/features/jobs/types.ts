@@ -8,8 +8,12 @@ export type JobMember = {
   playerId: number | null
   /** This season's squad the member plays in, by competition id (ADR-0008); `null`: none yet. */
   squadId: string | null
+  /** The ECC team of that squad: its weekly practice is the member's (ADR-0008); `null`: none. */
+  teamId: string | null
   /** The squads the member leads: as captain, or as vice-captain while the Board has them stand in. */
   ledSquadIds: readonly string[]
+  /** The teams of those squads: the member checks in their weekly practice. */
+  ledTeamIds: readonly string[]
   /** An admin: approves squads (UC-11). */
   isBoard: boolean
 }
@@ -26,9 +30,11 @@ export type SquadState = {
   picks: readonly { playerId: number; role: SquadRole }[]
 }
 
-/** What a squad's attendance standing needs (R-2, R-11), once a practice it prepares is recorded. */
+/** What a squad's attendance standing needs (R-2, R-11), once its team's practice is recorded. */
 export type SquadAttendance = {
   squadId: string
+  /** The squad's ECC team: its recorded practice is when the squad's players are warned. */
+  teamId: string
   seasonStart: LocalDate
   /** The club's practices this season: every practice counts, since all are open (R-2). */
   practices: readonly TeamPractice[]

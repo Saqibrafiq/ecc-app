@@ -25,7 +25,7 @@ describe('WeekView', () => {
     expect(screen.getByText('BCV Regionalliga Bayern · Nov 9 – Nov 15')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'This week' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: /vs NCC-I/i })).toBeInTheDocument()
-    expect(screen.getByRole('article', { name: /ECC practice/i })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: /ECC I practice/i })).toBeInTheDocument()
 
     const attendance = screen.getByRole('region', { name: 'Selection' })
     expect(within(attendance).getByText('2 / 4')).toBeInTheDocument()

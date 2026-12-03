@@ -43,8 +43,16 @@ const FIXTURES = [
 ]
 /** The member (player 52) plays in ECC II's T20 squad this season (ADR-0008). */
 const SEASON_SQUADS = [
-  { competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' }, players: [52] },
-  { competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' }, players: [7] },
+  {
+    competition: { id: 4, name: 'BCV T20 1. Verbandsliga', season: '2026' },
+    team: { id: 14, shortName: 'ECC-II' },
+    players: [52],
+  },
+  {
+    competition: { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' },
+    team: { id: 1, shortName: 'ECC-I' },
+    players: [7],
+  },
 ]
 
 const respondWith =

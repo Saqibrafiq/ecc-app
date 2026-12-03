@@ -30,7 +30,11 @@ async function getSeasonMatches(auth: BackendAuth, year: number): Promise<Season
 
 async function findOwnSquad(member: SeasonMember, today: LocalDate): Promise<Team | null> {
   if (member.playerId === null) return null
-  return getOwnSquad({ playerId: member.playerId, token: member.token }, getSeason(today))
+  const own = await getOwnSquad(
+    { playerId: member.playerId, token: member.token },
+    getSeason(today),
+  )
+  return own?.squad ?? null
 }
 
 /** Every ECC match of the year from the club's backend, the member's own squad first. */

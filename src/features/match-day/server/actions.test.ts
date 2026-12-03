@@ -9,7 +9,10 @@ type Mocks = {
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
-  access: { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } },
+  access: {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  },
   load: vi.fn(),
   upload: vi.fn(),
   request: vi.fn(),
@@ -47,7 +50,10 @@ function form(file: File | null = new File(['photo'], 'sheet.jpg', { type: 'imag
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.access = { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } }
+  mocks.access = {
+    kind: 'allowed',
+    actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+  }
   mocks.load.mockResolvedValue({ kind: 'ready', data: { teamId: 1, signedSheet: null } })
   mocks.upload.mockResolvedValue({})
   mocks.request.mockResolvedValue({})
@@ -258,7 +264,10 @@ describe('recordNoShowsAction', () => {
       status: 'unauthorized',
     })
 
-    mocks.access = { kind: 'allowed', actor: { token: 'jwt', squadIds: ['3'], isAdmin: false } }
+    mocks.access = {
+      kind: 'allowed',
+      actor: { token: 'jwt', squadIds: ['3'], teamIds: [], isAdmin: false },
+    }
     mocks.load.mockResolvedValue(matchDay())
     mocks.request.mockRejectedValueOnce(new BackendError(403, 'Forbidden'))
     await expect(recordNoShowsAction({ fixtureId: 60, noShowIds: [] })).resolves.toEqual({
