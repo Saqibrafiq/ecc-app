@@ -103,6 +103,8 @@ export function squad(
 export function tickInput(overrides: Partial<TickInput> = {}): TickInput {
   return {
     now: at('2026-11-09T11:30'),
+    // No placement notices unless a test asks for them.
+    seasonSquads: [],
     events: [MATCH_I, PRACTICE_I, MATCH_II, PRACTICE_II],
     members: MEMBERS,
     answers: new Map(),

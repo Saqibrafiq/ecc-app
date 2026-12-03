@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import type { BoardAccess } from './board-access'
 
-type Mocks = { access: BoardAccess; request: Mock; logError: Mock }
+type Mocks = { access: BoardAccess; request: Mock; logError: Mock; notify: Mock }
 
 const mocks = vi.hoisted<Mocks>(() => ({
   access: { kind: 'board', actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true } },
   request: vi.fn(),
   logError: vi.fn(),
+  notify: vi.fn(),
 }))
 
 vi.mock('server-only', () => ({}))
@@ -21,6 +22,7 @@ vi.mock('@/shared/backend/client', async () => {
     backendRequest: mocks.request,
   }
 })
+vi.mock('@/features/jobs', () => ({ sendDueNotificationsSoon: mocks.notify }))
 vi.mock('./board-access', () => ({ getBoardAccess: () => Promise.resolve(mocks.access) }))
 
 import type * as BackendClient from '@/shared/backend/client'
@@ -79,6 +81,8 @@ describe('saveSeasonSquadAction', () => {
       auth: { as: 'member', token: 'jwt' },
       body: BODY,
     })
+    // The players put in it hear now.
+    expect(mocks.notify).toHaveBeenCalledOnce()
   })
 
   it('updates the stored squad', async () => {

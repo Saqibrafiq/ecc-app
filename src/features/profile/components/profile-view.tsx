@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/shared/ui/screen-header'
 import type { ProfileResult } from '../server/queries'
 import type { Profile } from '../types'
 import { LanguageSwitch } from './language-switch'
+import { MySquadCard } from './my-squad-card'
 import { SignOutForm } from './sign-out-form'
 
 export type ProfileViewProps = {
@@ -57,12 +58,6 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
       <section aria-label={t('card')} className="flex flex-col gap-3 surface-card p-5">
         <p className="font-display text-3xl leading-tight font-bold text-balance">{profile.name}</p>
         <div className="flex flex-wrap gap-2">
-          {profile.squadName && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-match/15 px-3 py-1 text-sm font-semibold text-accent-match">
-              <Shield aria-hidden="true" className="size-4" />
-              {profile.squadName}
-            </span>
-          )}
           {role && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-practice/15 px-3 py-1 text-sm font-semibold text-accent-practice">
               <BadgeCheck aria-hidden="true" className="size-4" />
@@ -75,6 +70,20 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
           {profile.playerName ? t('player', { name: profile.playerName }) : t('unlinked')}
         </p>
       </section>
+
+      {/* An account without a player is in no squad: its card already says so. */}
+      {profile.playerName && (
+        <Section id="profile-squad" title={t('squad.card')}>
+          {profile.squad ? (
+            <MySquadCard squad={profile.squad} />
+          ) : (
+            <p className="flex items-start gap-3 surface-card p-4 text-sm text-text-muted">
+              <Shield aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+              {t('squad.none.text')}
+            </p>
+          )}
+        </Section>
+      )}
 
       <Section id="profile-language" title={t('language.title')}>
         <LanguageSwitch />

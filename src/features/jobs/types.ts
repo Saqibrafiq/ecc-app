@@ -56,6 +56,16 @@ export type TickInput = {
   recordedPracticeIds: ReadonlySet<string>
   squads: readonly SquadState[]
   attendance: readonly SquadAttendance[]
+  /** This season's and next season's squads: a player put in one is told (ADR-0008). */
+  seasonSquads: readonly SeasonSquadPlacement[]
+}
+
+/** A season squad as its placement notice needs it (ADR-0008). */
+export type SeasonSquadPlacement = {
+  squadId: string
+  name: string
+  season: string
+  playerIds: readonly number[]
 }
 
 /** A selection notice: the recipient's place in the announced squad, or `null` when not picked. */
@@ -75,6 +85,7 @@ export type DueNotification =
       match: ScheduledEvent
       role: AnnouncedRole
     }
+  | { kind: 'squad-placement'; key: string; userId: number; squad: SeasonSquadPlacement }
   | {
       kind: 'attendance'
       key: string

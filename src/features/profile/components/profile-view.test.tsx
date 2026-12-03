@@ -1,10 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithIntl } from '@/shared/testing/render-with-intl'
 
-import type { Profile } from '../types'
+import type { MySquad, Profile } from '../types'
 import { ProfileView } from './profile-view'
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
@@ -25,14 +26,32 @@ vi.mock('@/shared/lib/push-device', () => ({
 vi.mock('@/i18n/navigation', () => ({
   usePathname: () => '/profile',
   useRouter: () => router,
+  Link: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
 }))
+
+const SQUAD: MySquad = {
+  name: 'BCV Regionalliga Bayern',
+  season: '2027',
+  teamName: 'ECC I',
+  captainName: 'Saqib Rafiq',
+  viceCaptainName: 'Anand Hegde',
+  isViceCaptainStandingIn: true,
+  players: [
+    { id: 1, name: 'Saqib Rafiq', role: 'captain', playingRole: 'all-rounder', isSelf: true },
+    { id: 2, name: 'Anand Hegde', role: 'vice-captain', playingRole: 'batter', isSelf: false },
+  ],
+}
 
 const PROFILE: Profile = {
   name: 'Saqib Rafiq',
   email: 'saqib@example.com',
   role: 'captain',
-  squadName: 'ECC I',
-  captainOfName: 'ECC I',
+  squad: SQUAD,
+  captainOfName: 'BCV Regionalliga Bayern',
   playerName: 'Saqib Rafiq',
 }
 
@@ -51,14 +70,13 @@ beforeEach(() => {
 })
 
 describe('ProfileView', () => {
-  it('shows who the member is, with their squad and role', () => {
+  it('shows who the member is, with their role', () => {
     render()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeInTheDocument()
     const card = screen.getByRole('region', { name: 'Member' })
     expect(within(card).getByText('Saqib Rafiq')).toBeInTheDocument()
-    expect(within(card).getByText('ECC I')).toBeInTheDocument()
-    expect(within(card).getByText('Captain of ECC I')).toBeInTheDocument()
+    expect(within(card).getByText('Captain of BCV Regionalliga Bayern')).toBeInTheDocument()
     expect(within(card).getByText('Player record: Saqib Rafiq')).toBeInTheDocument()
     expect(screen.getByText('saqib@example.com')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
@@ -69,23 +87,39 @@ describe('ProfileView', () => {
   it.each<[Partial<Profile>, string]>([
     [{ role: 'admin', captainOfName: null }, 'Board'],
     [{ role: 'player', captainOfName: null }, 'Player'],
-    [{ role: 'captain', captainOfName: null, squadName: null }, 'Captain'],
+    [{ role: 'captain', captainOfName: null, squad: null }, 'Captain'],
   ])('names the role %#', (profile, role) => {
     render(profile)
 
     expect(screen.getByText(role)).toBeInTheDocument()
   })
 
-  it('shows no squad chip for a member without a squad', () => {
-    render({ role: 'captain', captainOfName: null, squadName: null })
+  it('links to the season squad, with who leads it', () => {
+    render()
 
-    expect(screen.queryByText('ECC I')).not.toBeInTheDocument()
+    const squad = within(screen.getByRole('region', { name: 'My squad' }))
+    expect(squad.getByRole('link', { name: /BCV Regionalliga Bayern/ })).toHaveAttribute(
+      'href',
+      '/profile/squad',
+    )
+    expect(squad.getByText('Season 2027')).toBeInTheDocument()
+    expect(squad.getByText('2 players')).toBeInTheDocument()
+    expect(squad.getByText('stands in')).toBeInTheDocument()
+  })
+
+  it('says when the Board has not put the member in a squad yet', () => {
+    render({ squad: null })
+
+    const squad = within(screen.getByRole('region', { name: 'My squad' }))
+    expect(squad.queryByRole('link')).not.toBeInTheDocument()
+    expect(squad.getByText(/The Board puts every player in a squad/)).toBeInTheDocument()
   })
 
   it('tells a member whose account is not linked yet', () => {
-    render({ playerName: null })
+    render({ playerName: null, squad: null })
 
     expect(screen.getByText('Not linked to a player yet: ask the Board.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'My squad' })).not.toBeInTheDocument()
   })
 
   it('switches the language, keeping the page', async () => {

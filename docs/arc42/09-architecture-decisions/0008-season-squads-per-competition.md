@@ -40,7 +40,7 @@ Option 1.
 - **Practices are the team's.** Each team with a season squad has one practice a week, from the week of 1 April while the season has fixtures: on Wednesday before its Saturday match, on Thursday before its Sunday match, else ECC I on Wednesday and ECC II on Thursday (R-1). The app creates them. The captains of the team's squads (or a vice-captain standing in) and the Board check a practice in, marking everyone who came, and decide its correction requests; the 21:00 prompt goes to them.
 - **A player's week** shows their squad's matches and every practice; their own team's practice is theirs to answer, the other team's is open to join. Reminders, the attendance rule and the selection prompts follow the squad and its team (R-2, R-10).
 - **ECC I eligibility** (R-4, motion 2024/06) still applies to the matches of ECC I, read from the fixture's team.
-- **The Board's "Season squads" screen** in the app: pick a competition, see every player with their role, add or move players, and choose the captain and vice-captain. A player added to a squad is notified with its captain and vice-captain.
+- **The Board's "Season squads" screen** in the app: pick a competition, see every player with their role, add or move players, and choose the captain and vice-captain. A player added to a squad is notified at once, also for next season's squads set up in winter, and their Profile shows the squad, opening a page of its players with its captain and vice-captain.
 - **History stays as it is.** Records of 2026 keep their team; the new fields apply from the 2027 season.
 
 ## Consequences

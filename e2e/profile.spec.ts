@@ -13,13 +13,38 @@ test.describe('your profile', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Your profile' })).toBeVisible()
     const card = page.getByRole('region', { name: 'Member' })
     await expect(card).toContainText('Saqib Rafiq')
-    await expect(card).toContainText('BCV Regionalliga Bayern')
     await expect(card).toContainText('Captain of BCV Regionalliga Bayern')
     await expect(page).toHaveTitle('Profile')
     // The preview has no member to register a device for.
     await expect(page.getByRole('region', { name: 'Notifications' })).toContainText(
       "Notifications aren't available yet.",
     )
+  })
+
+  test('opens your season squad with its captain first and you marked', async ({ page }) => {
+    await page.goto('/profile')
+
+    await page
+      .getByRole('region', { name: 'My squad' })
+      .getByRole('link', { name: /BCV Regionalliga Bayern/ })
+      .click()
+
+    await expect(page).toHaveURL(/\/profile\/squad$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'BCV Regionalliga Bayern' }),
+    ).toBeVisible()
+    await expect(page).toHaveTitle('My squad')
+    const players = page.getByRole('region', { name: '8 players' }).getByRole('listitem')
+    await expect(players).toHaveCount(8)
+    await expect(players.first()).toContainText('Saqib Rafiq')
+    await expect(players.first()).toContainText('You')
+    await expect(players.nth(1)).toContainText('Anand Hegde')
+    await expect(players.first().getByRole('img', { name: 'All-rounder' })).toBeVisible()
+
+    const scan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze()
+    expect(scan.violations).toEqual([])
   })
 
   test('serves the service worker uncached, allowed to load only itself', async ({ request }) => {
