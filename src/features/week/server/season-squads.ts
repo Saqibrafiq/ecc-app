@@ -40,16 +40,37 @@ export function getSeason(today: LocalDate): string {
   return today.slice(0, 4)
 }
 
+/** The season after this one, whose squads the Board sets up in winter. */
+export function getNextSeason(season: string): string {
+  return String(Number(season) + 1)
+}
+
 /**
  * The season's squads the reader may see: every squad for the Board and captains, their own for a
  * member (the website's access rules decide).
  */
 export async function getSeasonSquads(auth: BackendAuth, season: string): Promise<SeasonSquad[]> {
+  const [squads = []] = await getSquadsOfSeasons(auth, [season])
+  return squads
+}
+
+/** The squads of each season asked for, in that order, read at once (see getSeasonSquads). */
+export async function getSquadsOfSeasons(
+  auth: BackendAuth,
+  seasons: readonly string[],
+): Promise<SeasonSquad[][]> {
   const { docs } = await backendRequest({
     path: `/season-squads${toQuery({ depth: '1', limit: SQUADS_LIMIT })}`,
     auth,
     schema: listOf(seasonSquadDocSchema),
   })
+  return seasons.map((season) => toSeasonSquads(docs, season))
+}
+
+function toSeasonSquads(
+  docs: readonly z.infer<typeof seasonSquadDocSchema>[],
+  season: string,
+): SeasonSquad[] {
   return docs
     .filter((doc) => doc.competition.season === season)
     .map((doc) => ({

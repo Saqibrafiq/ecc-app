@@ -13,6 +13,7 @@ import { getEventDeadline } from '@/features/week'
 import type { DueNotification, TickInput } from '../types'
 import { planAttendanceWarnings } from './plan-attendance-warnings'
 import { planSquadNotices } from './plan-squad-notices'
+import { planSquadPlacements } from './plan-squad-placements'
 import { captainsOf, isOwnEvent, practiceCaptainsOf, squadOf } from './recipients'
 
 /** UC-6: the captain is asked to check in a practice from 21:00 on practice day. */
@@ -116,5 +117,6 @@ export function planNotifications(input: TickInput): DueNotification[] {
     ...planSelections(input),
     ...planSquadNotices(input),
     ...planAttendanceWarnings(input),
+    ...planSquadPlacements(input),
   ]
 }

@@ -13,7 +13,8 @@
     "matchDayTitle": "Match day",
     "seasonTitle": "Season schedule",
     "seasonSquadsTitle": "Season squads",
-    "seasonSquadTitle": "Edit season squad"
+    "seasonSquadTitle": "Edit season squad",
+    "mySquadTitle": "My squad"
   },
   "button": {
     "going": "Going",
@@ -508,6 +509,32 @@
       "title": "Account",
       "email": "Email",
       "signOut": "Sign out"
+    },
+    "squad": {
+      "season": "Season {season}",
+      "card": "My squad",
+      "eyebrow": "My squad · {season}",
+      "team": "Team",
+      "captain": "Captain",
+      "viceCaptain": "Vice-captain",
+      "standingIn": "stands in",
+      "players": "Players",
+      "playerCount": "{count, plural, one {# player} other {# players}}",
+      "open": "See the squad",
+      "you": "You",
+      "back": "Profile",
+      "none": {
+        "title": "No squad yet",
+        "text": "The Board puts every player in a squad before the season. You'll get a notification when it does."
+      },
+      "loading": "Loading your squad",
+      "roleMix": {
+        "label": "Roles in the squad",
+        "batter": "{count, plural, one {# batter} other {# batters}}",
+        "bowler": "{count, plural, one {# bowler} other {# bowlers}}",
+        "all-rounder": "{count, plural, one {# all-rounder} other {# all-rounders}}",
+        "wicketkeeper": "{count, plural, one {# wicketkeeper} other {# wicketkeepers}}"
+      }
     }
   },
   "matchDay": {
@@ -697,6 +724,10 @@
       "title": "Practice attendance",
       "needs": "{of, plural, one {Attend the next practice} other {Attend {needed} of the next # practices}} to be selected for {day}'s match.",
       "out": "You can't be selected for {day}'s match: 2 of the last 4 practices are needed (motion 2023/01)."
+    },
+    "squadPlacement": {
+      "title": "Your squad for {season}",
+      "body": "You're in the {squad} squad. See your captain and squad mates."
     }
   },
   "squad": {

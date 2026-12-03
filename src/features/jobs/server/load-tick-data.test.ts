@@ -24,8 +24,9 @@ vi.mock('@/features/week', async () => {
     getLedSquadIds: actual.getLedSquadIds,
     getLedTeamIds: actual.getLedTeamIds,
     getPracticeTeam: actual.getPracticeTeam,
+    getNextSeason: actual.getNextSeason,
     getSeason: actual.getSeason,
-    getSeasonSquads: actual.getSeasonSquads,
+    getSquadsOfSeasons: actual.getSquadsOfSeasons,
     toPracticeEvent: actual.toPracticeEvent,
     getClubSchedule: mocks.schedule,
     getSeasonPractices: mocks.seasonPractices,
@@ -120,6 +121,13 @@ beforeEach(() => {
       },
       {
         competition: { id: 1, name: 'Old', season: '2025' },
+        team: { id: 1, shortName: 'ECC-I' },
+        players: [105],
+        captain: 105,
+      },
+      // Next season's, set up by the Board in winter: its players hear, nobody leads yet.
+      {
+        competition: { id: 5, name: 'DCB-Bundesliga Südost', season: '2027' },
         team: { id: 1, shortName: 'ECC-I' },
         players: [105],
         captain: 105,
@@ -249,6 +257,18 @@ describe('loadTickData', () => {
     expect(data.attendance).toEqual([])
     expect(callTo('/squads')).toBeUndefined()
     expect(callTo('/availability-responses')).toBeUndefined()
+  })
+})
+
+describe('loadTickData: squad placements (ADR-0008)', () => {
+  it("knows the players of this season's squads and of next season's", async () => {
+    const data = await loadTickData(NOW)
+
+    expect(data.seasonSquads).toEqual([
+      { squadId: '3', name: 'BCV Regionalliga Bayern', season: '2026', playerIds: [101, 102] },
+      { squadId: '4', name: 'BCV T20 1. Verbandsliga', season: '2026', playerIds: [104, 106] },
+      { squadId: '5', name: 'DCB-Bundesliga Südost', season: '2027', playerIds: [105] },
+    ])
   })
 })
 

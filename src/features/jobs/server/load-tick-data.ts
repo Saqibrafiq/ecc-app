@@ -16,10 +16,11 @@ import {
   getClubSchedule,
   getLedSquadIds,
   getLedTeamIds,
+  getNextSeason,
   getPracticeTeam,
   getSeason,
   getSeasonPractices,
-  getSeasonSquads,
+  getSquadsOfSeasons,
   type ScheduledEvent,
   type SeasonSquad,
   toPracticeEvent,
@@ -28,7 +29,13 @@ import { backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
-import type { JobMember, SquadAttendance, SquadState, TickInput } from '../types'
+import type {
+  JobMember,
+  SeasonSquadPlacement,
+  SquadAttendance,
+  SquadState,
+  TickInput,
+} from '../types'
 
 const SERVICE = { as: 'service' } as const
 
@@ -89,6 +96,16 @@ async function getMembers(squads: readonly SeasonSquad[]): Promise<JobMember[]> 
       isBoard: doc.role === 'admin',
     }
   })
+}
+
+/** The squads of a season as their placement notices need them. */
+function toPlacements(squads: readonly SeasonSquad[], season: string): SeasonSquadPlacement[] {
+  return squads.map((entry) => ({
+    squadId: entry.squad.id,
+    name: entry.squad.name,
+    season,
+    playerIds: entry.playerIds,
+  }))
 }
 
 /** Answers for these events: one `or` clause per kind that has events. */
@@ -222,9 +239,11 @@ async function getAttendanceOf(
  */
 export async function loadTickData(now: Date): Promise<TickInput> {
   const today = getLocalDate(now)
-  const [schedule, seasonSquads] = await Promise.all([
+  const season = getSeason(today)
+  const nextSeason = getNextSeason(season)
+  const [schedule, [seasonSquads = [], nextSeasonSquads = []]] = await Promise.all([
     getClubSchedule(SERVICE, startOfWeek(today)),
-    getSeasonSquads(SERVICE, getSeason(today)),
+    getSquadsOfSeasons(SERVICE, [season, nextSeason]),
   ])
   const practices = schedule.practices.filter((doc) => doc.isCancelled !== true)
   const practiceEvents = practices.map((doc) =>
@@ -295,5 +314,9 @@ export async function loadTickData(now: Date): Promise<TickInput> {
       picks: toPicks(squad),
     })),
     attendance,
+    seasonSquads: [
+      ...toPlacements(seasonSquads, season),
+      ...toPlacements(nextSeasonSquads, nextSeason),
+    ],
   }
 }

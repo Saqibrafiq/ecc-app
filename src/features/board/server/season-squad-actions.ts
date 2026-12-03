@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 
+import { sendDueNotificationsSoon } from '@/features/jobs'
 import { BackendError, backendRequest, isAccessError } from '@/shared/backend/client'
 import { logError } from '@/shared/lib/log'
 
@@ -52,6 +53,8 @@ export async function saveSeasonSquadAction(input: unknown): Promise<SaveSeasonS
       body,
       schema: z.unknown(),
     })
+    // A player put in the squad hears about it now, not at the next hourly tick.
+    sendDueNotificationsSoon()
     return { status: 'saved' }
   } catch (error) {
     if (isAccessError(error)) return { status: 'unauthorized' }

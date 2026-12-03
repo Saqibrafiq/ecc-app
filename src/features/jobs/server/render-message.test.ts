@@ -150,6 +150,27 @@ describe('renderMessage', () => {
     })
   })
 
+  it('tells a player which season squad the Board put them in', () => {
+    const place = (locale: 'en' | 'de' = 'en') =>
+      renderMessage(
+        {
+          kind: 'squad-placement',
+          key: 'k',
+          userId: 2,
+          squad: { squadId: '3', name: 'BCV Regionalliga Bayern', season: '2027', playerIds: [] },
+        },
+        tools(locale),
+      )
+
+    expect(place()).toEqual({
+      title: 'Your squad for 2027',
+      body: "You're in the BCV Regionalliga Bayern squad. See your captain and squad mates.",
+      url: '/profile/squad',
+      tag: 'squad-placement',
+    })
+    expect(place('de').title).toBe('Dein Kader für 2027')
+  })
+
   it('tells a player what their attendance still needs, or that they cannot be picked', () => {
     const warn = (
       countdown: { kind: 'needs'; needed: number; of: number } | { kind: 'out' },

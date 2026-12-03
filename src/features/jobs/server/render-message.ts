@@ -94,6 +94,15 @@ export function renderMessage(notification: DueNotification, tools: MessageTools
         tag: `announcement-${match.id}`,
       }
     }
+    case 'squad-placement': {
+      const { squad } = notification
+      return {
+        title: tools.t('squadPlacement.title', { season: squad.season }),
+        body: tools.t('squadPlacement.body', { squad: squad.name }),
+        url: '/profile/squad',
+        tag: 'squad-placement',
+      }
+    }
     case 'attendance': {
       const { match, countdown } = notification
       const { day } = matchValues(match, tools)
