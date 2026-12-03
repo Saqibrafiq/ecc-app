@@ -13,7 +13,7 @@ import { planCheckIn } from '../domain/check-in'
 import { isPickable } from '../domain/selection'
 import type { CheckInOutcome, CorrectionDecisionOutcome, SquadOutcome, SquadStatus } from '../types'
 import { loadCheckIn, loadSelection } from './backend-team'
-import { canManageTeam, getTeamAccess, type TeamActor } from './team-access'
+import { canManagePractice, getTeamAccess, type TeamActor } from './team-access'
 
 /** A captain changes a squad only before handing it in, or after the Board returned it. */
 const EDITABLE_STATUSES: readonly SquadStatus[] = ['open', 'returned']
@@ -117,8 +117,8 @@ const decisionSchema = z.object({
 })
 
 /**
- * Accepts or declines a player's request to be marked present (UC-18), as the captain of the
- * practice's team or an admin; accepting marks the player present (website hook).
+ * Accepts or declines a player's request to be marked present (UC-18), as a captain of the
+ * practice's team or an admin (ADR-0008). Accepting marks the player present (website hook).
  */
 export async function decideCorrectionAction(
   input: unknown,
@@ -134,9 +134,11 @@ export async function decideCorrectionAction(
     const correction = await backendRequest({
       path: `/attendance-corrections/${String(correctionId)}?depth=0`,
       auth,
-      schema: z.object({ team: relationIdSchema, status: z.string() }),
+      schema: z.object({ status: z.string(), team: relationIdSchema.nullish() }),
     })
-    if (!canManageTeam(actor, correction.team) || correction.status !== 'requested') {
+    const teamId =
+      correction.team === null || correction.team === undefined ? null : String(correction.team)
+    if (!canManagePractice(actor, teamId) || correction.status !== 'requested') {
       return { status: 'invalid' }
     }
     await backendRequest({

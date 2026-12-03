@@ -22,7 +22,7 @@ function MarkerIcon({ marker, isToday }: { marker: DayMarker; isToday: boolean }
         !isToday && marker.kind === 'match' && 'text-accent-match',
         !isToday && marker.kind === 'practice' && 'text-accent-practice',
         // The other team's practice: open to everyone, drawn lighter than the own team's.
-        !marker.isOwnTeam && 'opacity-60',
+        !marker.isOwnSquad && 'opacity-60',
       )}
     />
   )
@@ -40,11 +40,11 @@ export function WeekStrip({ days }: WeekStripProps) {
     <ol aria-label={t('days')} className="grid grid-cols-7 gap-1.5">
       {days.map((day) => {
         const date = toDisplayDate(day.date)
-        const hasOwnMatch = day.markers.some((m) => m.kind === 'match' && m.isOwnTeam)
+        const hasOwnMatch = day.markers.some((m) => m.kind === 'match' && m.isOwnSquad)
         const labels = day.markers.map((m) =>
           m.kind === 'match'
             ? t('marker.match')
-            : t(m.isOwnTeam ? 'marker.practice' : 'marker.otherPractice'),
+            : t(m.isOwnSquad ? 'marker.practice' : 'marker.otherPractice'),
         )
         return (
           <li

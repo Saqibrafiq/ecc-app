@@ -13,8 +13,8 @@ test.describe('your profile', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Your profile' })).toBeVisible()
     const card = page.getByRole('region', { name: 'Member' })
     await expect(card).toContainText('Saqib Rafiq')
-    await expect(card).toContainText('ECC I')
-    await expect(card).toContainText('Captain of ECC I')
+    await expect(card).toContainText('BCV Regionalliga Bayern')
+    await expect(card).toContainText('Captain of BCV Regionalliga Bayern')
     await expect(page).toHaveTitle('Profile')
     // The preview has no member to register a device for.
     await expect(page.getByRole('region', { name: 'Notifications' })).toContainText(

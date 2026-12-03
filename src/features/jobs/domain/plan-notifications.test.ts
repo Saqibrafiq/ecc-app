@@ -28,7 +28,7 @@ describe('planNotifications: reminders (UC-4, R-10)', () => {
     expect(plan({ now: at('2026-11-09T10:59') })).toEqual([])
   })
 
-  it('reminds each member once a day about everything their team has open', () => {
+  it('reminds each member once a day about everything their squad has open', () => {
     const due = plan({ answers: new Map([[102, new Set(['fixture-60'])]]) })
 
     expect(summary(due)).toEqual([
@@ -96,8 +96,18 @@ describe('planNotifications: check-in (UC-6)', () => {
   it('asks nobody once the practice is recorded, or for a team without a captain', () => {
     expect(evening({ recordedPracticeIds: new Set(['practice-7']) })).toEqual([])
     expect(
-      evening({ members: MEMBERS.map((member) => ({ ...member, captainOfTeamId: null })) }),
+      evening({
+        members: MEMBERS.map((member) => ({ ...member, ledSquadIds: [], ledTeamIds: [] })),
+      }),
     ).toEqual([])
+  })
+
+  it("asks only the captains of the practice's team, not the other team's", () => {
+    const thursday = plan({ now: at('2026-11-12T21:30') }).filter((item) =>
+      item.key.startsWith('check-in:practice-8'),
+    )
+
+    expect(thursday.map((item) => item.userId)).toEqual([3])
   })
 })
 
@@ -140,6 +150,7 @@ describe('planNotifications', () => {
       recordedPracticeIds: new Set(['practice-7']),
       attendance: [
         {
+          squadId: '3',
           teamId: '1',
           seasonStart: day('2026-01-01'),
           practices: ['10-21', '10-28', '11-04', '11-11'].map((date, index) => ({

@@ -7,7 +7,7 @@ import type { BoardAccess } from './board-access'
 type Mocks = { access: BoardAccess; selection: Mock; request: Mock; logError: Mock; notify: Mock }
 
 const mocks = vi.hoisted<Mocks>(() => ({
-  access: { kind: 'board', actor: { token: 'jwt', teamId: null, isAdmin: true } },
+  access: { kind: 'board', actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true } },
   selection: vi.fn(),
   request: vi.fn(),
   logError: vi.fn(),
@@ -46,7 +46,10 @@ const patched = () => (mocks.request.mock.calls[0] as [{ path: string; body: unk
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.access = { kind: 'board', actor: { token: 'jwt', teamId: null, isAdmin: true } }
+  mocks.access = {
+    kind: 'board',
+    actor: { token: 'jwt', squadIds: [], teamIds: [], isAdmin: true },
+  }
   mocks.request.mockResolvedValue({})
 })
 

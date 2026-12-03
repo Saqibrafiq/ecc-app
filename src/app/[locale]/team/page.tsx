@@ -17,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic'
 
 export default async function TeamPage({ searchParams }: PageProps<'/[locale]/team'>) {
-  const { team } = await searchParams
-  const result = await getTeamWeek(typeof team === 'string' ? parseRouteId(team) : null)
+  const { squad } = await searchParams
+  const squadId = typeof squad === 'string' ? parseRouteId(squad) : null
+  const result = await getTeamWeek(squadId === null ? null : String(squadId))
   if (result.kind === 'signed-out') return redirectToSignIn()
 
   return (

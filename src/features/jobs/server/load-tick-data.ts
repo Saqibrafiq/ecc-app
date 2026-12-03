@@ -12,16 +12,23 @@ import {
 } from '@/domain/club-rules'
 import {
   answerDocSchema,
+  findPlayerSquad,
   getClubSchedule,
+  getLedSquadIds,
+  getLedTeamIds,
+  getPracticeTeam,
+  getSeason,
   getSeasonPractices,
+  getSeasonSquads,
   type ScheduledEvent,
+  type SeasonSquad,
   toPracticeEvent,
 } from '@/features/week'
 import { backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
-import type { JobMember, SquadState, TeamAttendance, TickInput } from '../types'
+import type { JobMember, SquadAttendance, SquadState, TickInput } from '../types'
 
 const SERVICE = { as: 'service' } as const
 
@@ -46,9 +53,7 @@ type SquadDoc = z.infer<typeof squadDocSchema>
 const userDocSchema = z.object({
   id: z.number(),
   role: z.enum(['player', 'captain', 'admin']),
-  captainOf: relationIdSchema.nullish(),
-  // Queried at depth 1: the linked player with the team squad they belong to.
-  player: z.object({ id: z.number(), squadTeam: relationIdSchema.nullish() }).nullish(),
+  player: relationIdSchema.nullish(),
 })
 
 const fixtureNumber = (eventId: string) => eventId.replace('fixture-', '')
@@ -64,21 +69,23 @@ async function getSquads(fixtureIds: readonly string[]): Promise<SquadDoc[]> {
   return docs
 }
 
-/** Every account with its linked player's team squad, the team a captain leads, the Board. */
-async function getMembers(): Promise<JobMember[]> {
+/** Every account with its player's season squad, the squads they lead (ADR-0008), the Board. */
+async function getMembers(squads: readonly SeasonSquad[]): Promise<JobMember[]> {
   const { docs } = await backendRequest({
-    path: `/users${toQuery({ depth: '1' })}`,
+    path: `/users${toQuery({ depth: '0' })}`,
     auth: SERVICE,
     schema: listOf(userDocSchema),
   })
   return docs.map((doc) => {
-    const squadTeam = doc.player?.squadTeam ?? null
-    const captainOf = doc.role === 'captain' ? (doc.captainOf ?? null) : null
+    const playerId = doc.player ?? null
+    const own = playerId === null ? null : findPlayerSquad(squads, playerId)
     return {
       userId: doc.id,
-      playerId: doc.player?.id ?? null,
-      teamId: squadTeam === null ? null : String(squadTeam),
-      captainOfTeamId: captainOf === null ? null : String(captainOf),
+      playerId,
+      squadId: own?.squad.id ?? null,
+      teamId: own?.team.id ?? null,
+      ledSquadIds: playerId === null ? [] : getLedSquadIds(squads, playerId),
+      ledTeamIds: playerId === null ? [] : getLedTeamIds(squads, playerId),
       isBoard: doc.role === 'admin',
     }
   })
@@ -139,13 +146,12 @@ async function getAttendance(practiceIds: readonly string[]): Promise<Map<number
   return attended
 }
 
-/** The 12th man and reserves of the team's last announced squad before this week (R-13). */
-async function getCarriedOver(teamId: string, monday: LocalDate): Promise<number[]> {
+/** The 12th man and reserves of the squad's last announced selection before this week (R-13). */
+async function getCarriedOver(squadId: string, monday: LocalDate): Promise<number[]> {
   const { docs } = await backendRequest({
     path: `/fixtures${toQuery({
       'where[date][less_than]': dayStart(monday),
-      'where[or][0][team1][equals]': teamId,
-      'where[or][1][team2][equals]': teamId,
+      'where[competition][equals]': squadId,
       depth: '0',
       sort: '-date',
       limit: '1',
@@ -168,7 +174,7 @@ function toPicks(squad: SquadDoc): SquadState['picks'] {
   return (squad.picks ?? []).map((pick) => ({ playerId: pick.player, role: pick.role }))
 }
 
-type ClubAttendance = Pick<TeamAttendance, 'seasonStart' | 'practices' | 'attended'>
+type ClubAttendance = Pick<SquadAttendance, 'seasonStart' | 'practices' | 'attended'>
 
 /**
  * The club's practices this season and who attended those that count for these matches: every
@@ -189,40 +195,48 @@ async function getClubAttendance(
 }
 
 /**
- * What the attendance warnings need for a team whose practice was recorded this week (UC-8): the
+ * What the attendance warnings need for a squad once its team's practice is recorded (UC-8): the
  * club's attendance, and who is selectable anyway this week.
  */
 async function getAttendanceOf(
-  teamId: string,
+  squad: SeasonSquad,
   monday: LocalDate,
   club: ClubAttendance,
   exceptions: readonly number[],
-): Promise<TeamAttendance> {
-  const carriedOver = await getCarriedOver(teamId, monday)
-  return { teamId, ...club, selectableAnyway: new Set([...carriedOver, ...exceptions]) }
+): Promise<SquadAttendance> {
+  const squadId = squad.squad.id
+  const carriedOver = await getCarriedOver(squadId, monday)
+  return {
+    squadId,
+    teamId: squad.team.id,
+    ...club,
+    selectableAnyway: new Set([...carriedOver, ...exceptions]),
+  }
 }
 
 /**
  * The club's week as the scheduled jobs need it, read as the app's service account (ADR-0004):
  * the matches with their answer deadlines and squads, the practices that take place (created
- * first when missing, UC-5), every member with their team, the answers, and the attendance of each
- * team whose practice has been recorded.
+ * first when missing, UC-5), every member with their season squad, the answers, and the attendance
+ * of each squad whose practice has been recorded.
  */
 export async function loadTickData(now: Date): Promise<TickInput> {
   const today = getLocalDate(now)
-  const schedule = await getClubSchedule(SERVICE, startOfWeek(today))
+  const [schedule, seasonSquads] = await Promise.all([
+    getClubSchedule(SERVICE, startOfWeek(today)),
+    getSeasonSquads(SERVICE, getSeason(today)),
+  ])
   const practices = schedule.practices.filter((doc) => doc.isCancelled !== true)
-  const practiceEvents = practices.flatMap((doc) => {
-    const team = schedule.teams.get(doc.team)
-    return team ? [toPracticeEvent(doc, team)] : []
-  })
+  const practiceEvents = practices.map((doc) =>
+    toPracticeEvent(doc, getPracticeTeam(doc, schedule.teams)),
+  )
   const recordedPracticeIds = new Set(
     practices.filter((doc) => doc.isRecorded === true).map((doc) => `practice-${String(doc.id)}`),
   )
 
   const [squadDocs, members, answers] = await Promise.all([
     getSquads(schedule.matches.map((match) => fixtureNumber(match.id))),
-    getMembers(),
+    getMembers(seasonSquads),
     getAnswers([...schedule.matches, ...practiceEvents]),
   ])
   const squadOf = new Map(squadDocs.map((squad) => [`fixture-${String(squad.fixture)}`, squad]))
@@ -230,28 +244,28 @@ export async function loadTickData(now: Date): Promise<TickInput> {
     ...match,
     deadlineDay: squadOf.get(match.id)?.deadlineDay,
   }))
-  const exceptionsOf = (teamId: string) =>
+  const exceptionsOf = (squadId: string) =>
     matches
-      .filter((match) => match.team.id === teamId)
+      .filter((match) => match.squad?.id === squadId)
       .flatMap((match) => squadOf.get(match.id)?.exceptions ?? [])
-  const recordedTeams = [
-    ...new Set(
-      practiceEvents
-        .filter((event) => recordedPracticeIds.has(event.id))
-        .map((event) => event.team.id),
-    ),
-  ]
+  const recordedTeamIds = new Set(
+    practiceEvents
+      .filter((event) => recordedPracticeIds.has(event.id))
+      .map((event) => event.team.id),
+  )
+  const recordedSquads = seasonSquads.filter((entry) => recordedTeamIds.has(entry.team.id))
+  const recordedSquadIds = new Set(recordedSquads.map((entry) => entry.squad.id))
   const club =
-    recordedTeams.length === 0
+    recordedSquads.length === 0
       ? null
       : await getClubAttendance(
-          matches.filter((match) => recordedTeams.includes(match.team.id)),
+          matches.filter((match) => recordedSquadIds.has(match.squad?.id ?? '')),
           today,
         )
   const attendance = club
     ? await Promise.all(
-        recordedTeams.map((teamId) =>
-          getAttendanceOf(teamId, startOfWeek(today), club, exceptionsOf(teamId)),
+        recordedSquads.map((entry) =>
+          getAttendanceOf(entry, startOfWeek(today), club, exceptionsOf(entry.squad.id)),
         ),
       )
     : []

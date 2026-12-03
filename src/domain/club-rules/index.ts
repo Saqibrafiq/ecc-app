@@ -70,9 +70,13 @@ export {
   type Weekday,
 } from './local-time'
 export {
+  getDefaultPracticeDay,
   getPracticeDate,
+  isPracticeWeek,
   type PlannedPractice,
   planPractices,
+  planWeekPractices,
+  type PracticeTeam,
   type TeamFixture,
 } from './practice-day'
 export { type MotionId, MOTIONS } from './motions'

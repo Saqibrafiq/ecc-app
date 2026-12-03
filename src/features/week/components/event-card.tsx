@@ -18,7 +18,7 @@ export type EventCardProps = {
   reason: string | null
   /** Why the last answer was not saved, if it was not. */
   error?: string
-  /** For a practice: the day of the match it prepares for, e.g. "Saturday". */
+  /** For the own team's practice: the day of the squad's match after it, e.g. "Saturday". */
   forMatchDay?: string
   onAnswer: (answer: Answer) => void
   onClear: () => void
@@ -34,7 +34,7 @@ function useHeading(event: WeekEvent, forMatchDay: string | undefined) {
   if (event.kind === 'match') {
     return [event.competition, event.overs && formatOvers(event.overs)].filter(Boolean).join(' · ')
   }
-  if (!event.isOwnTeam) return t('openToAll')
+  if (!event.isOwnSquad) return t('openToAll')
   return forMatchDay ? t('forMatch', { day: forMatchDay }) : ''
 }
 
@@ -85,7 +85,7 @@ export function EventCard({
         >
           <KindIcon aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="truncate">
-            {[isMatch ? t('match') : t('practice'), !event.isOwnTeam && event.team.name]
+            {[isMatch ? t('match') : t('practice'), !event.isOwnSquad && event.team.name]
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -112,7 +112,7 @@ export function EventCard({
             id={headingId}
             className={cn(
               'font-display leading-none font-bold text-balance',
-              event.isOwnTeam ? 'text-3xl' : 'text-2xl',
+              event.isOwnSquad ? 'text-3xl' : 'text-2xl',
             )}
           >
             {title}
@@ -130,7 +130,7 @@ export function EventCard({
               <span className="truncate">{place}</span>
             </span>
           </span>
-          {isMatch && !event.isOwnTeam && (
+          {isMatch && !event.isOwnSquad && (
             <span className="text-xs text-text-muted">
               {t('borrowHint', { team: event.team.name })}
             </span>

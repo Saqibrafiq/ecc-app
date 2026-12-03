@@ -22,7 +22,7 @@ const FIXTURE: FixtureDoc = {
   team1: NCC,
   team2: ECC_I,
   ground: { name: 'Nürnberg Langwasser', clubCode: 'NCC' },
-  competition: { name: 'BCV T20 Regionalliga Bayern', maxOvers: 20 },
+  competition: { id: 3, name: 'BCV T20 Regionalliga Bayern', maxOvers: 20 },
 }
 
 describe('names and codes', () => {
@@ -44,11 +44,12 @@ describe('names and codes', () => {
 })
 
 describe('toMatchEvent', () => {
-  it("turns a fixture into the ECC team's match", () => {
+  it("turns a fixture into the ECC team's match, played by its competition's squad", () => {
     expect(toMatchEvent(FIXTURE)).toEqual({
       id: 'fixture-12',
       kind: 'match',
       team: { id: '1', name: 'ECC I' },
+      squad: { id: '3', name: FIXTURE.competition.name },
       date: '2027-05-08',
       startTime: '11:00',
       ground: 'Nürnberg Langwasser',
@@ -66,7 +67,7 @@ describe('toMatchEvent', () => {
       team2: NCC,
       startTime: null,
       ground: { name: 'Erlangen', clubCode: 'ecc' },
-      competition: { name: 'Friendly', maxOvers: null },
+      competition: { id: 3, name: 'Friendly', maxOvers: null },
     })
 
     expect(event).toMatchObject({ isHome: true, startTime: null, opponent: 'Nürnberg CC' })

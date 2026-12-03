@@ -12,9 +12,9 @@ import {
   fixtureDocSchema,
   getAnswers,
   getAttendedPracticeIds,
-  getClubTeams,
   getMatchSquads,
-  getSquadTeamId,
+  getOwnSquad,
+  getSeason,
   getSeasonPractices,
   type MemberRef,
   type ScheduledEvent,
@@ -41,14 +41,13 @@ function nextSeasonStart(seasonStart: LocalDate): LocalDate {
   return `${String(Number(seasonStart.slice(0, 4)) + 1)}-01-01` as LocalDate
 }
 
-/** The team's matches this season, past and to come. */
-async function getSeasonMatches(auth: BackendAuth, teamId: number, seasonStart: LocalDate) {
+/** The squad's matches this season, past and to come: its competition's fixtures. */
+async function getSeasonMatches(auth: BackendAuth, squadId: string, seasonStart: LocalDate) {
   const { docs } = await backendRequest({
     path: `/fixtures${toQuery({
       'where[date][greater_than_equal]': dayStart(seasonStart),
       'where[date][less_than]': dayStart(nextSeasonStart(seasonStart)),
-      'where[or][0][team1][equals]': String(teamId),
-      'where[or][1][team2][equals]': String(teamId),
+      'where[competition][equals]': squadId,
       depth: '1',
       sort: 'date',
     })}`,
@@ -86,27 +85,26 @@ export async function getCorrections(member: MemberRef): Promise<Map<string, Cor
 /** The member's season, read as the member: practices, attendance, requests and answers. */
 export async function getBackendLedger(member: LedgerMember, now: Date): Promise<BackendLedger> {
   const auth: BackendAuth = { as: 'member', token: member.token }
-  const teamId = await getSquadTeamId(member)
-  if (teamId === null) return { kind: 'no-squad' }
-
   const today = getLocalDate(now)
+  const own = await getOwnSquad(member, getSeason(today))
+  if (own === null) return { kind: 'no-squad' }
+
   const seasonStart = getSeasonStart(today)
-  const [teams, practices, attended, corrections, matches, answers, targetsStartOn] =
-    await Promise.all([
-      getClubTeams(auth),
-      getSeasonPractices(auth, seasonStart),
-      getAttendedPracticeIds(member),
-      getCorrections(member),
-      getSeasonMatches(auth, teamId, seasonStart),
-      getAnswers(member),
-      getTargetsStartOn(auth),
-    ])
+  const [practices, attended, corrections, matches, answers, targetsStartOn] = await Promise.all([
+    getSeasonPractices(auth, seasonStart),
+    getAttendedPracticeIds(member),
+    getCorrections(member),
+    getSeasonMatches(auth, own.squad.id, seasonStart),
+    getAnswers(member),
+    getTargetsStartOn(auth),
+  ])
   const squads = await getMatchSquads(member, matches)
 
   return {
     kind: 'ledger',
     ledger: buildLedger({
-      team: teams.get(teamId) ?? { id: String(teamId), name: '' },
+      squad: own.squad,
+      teamId: own.team.id,
       now,
       today,
       seasonStart,

@@ -40,7 +40,7 @@ export async function isTeamCaptain(): Promise<boolean> {
  * sample data in the preview.
  */
 export async function getTeamWeek(
-  requestedTeamId: number | null = null,
+  requestedSquadId: string | null = null,
   realNow: Date = getNow(),
 ): Promise<TeamWeekResult> {
   if (!isBackendConfigured()) {
@@ -54,7 +54,7 @@ export async function getTeamWeek(
   if (access.kind !== 'allowed') return access
   return {
     kind: 'team-week',
-    teamWeek: await getBackendTeamWeek(access.actor, requestedTeamId, realNow),
+    teamWeek: await getBackendTeamWeek(access.actor, requestedSquadId, realNow),
     isPreview: false,
   }
 }

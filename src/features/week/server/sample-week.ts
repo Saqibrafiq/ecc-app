@@ -20,6 +20,9 @@ import type { ScheduledEvent, Team } from '../types'
 
 const ECC_I: Team = { id: 'ecc-1', name: 'ECC I' }
 const ECC_II: Team = { id: 'ecc-2', name: 'ECC II' }
+/** The sample member's season squad (ADR-0008), and ECC II's. */
+const SQUAD_I: Team = { id: 'sample-squad-1', name: 'BCV Regionalliga Bayern' }
+const SQUAD_II: Team = { id: 'sample-squad-2', name: 'BCV T20 1. Verbandsliga' }
 const PREVIEW_TIME = toLocalTime('10:00')
 const PRACTICE_TIME = toLocalTime('18:30')
 const DAYS_PER_WEEK = 7
@@ -47,11 +50,12 @@ function sampleEvents(monday: LocalDate): ScheduledEvent[] {
       id: 'sample-ecc1-match',
       kind: 'match',
       team: ECC_I,
+      squad: SQUAD_I,
       date: addDays(monday, 5),
       startTime: toLocalTime('11:00'),
       ground: 'Nürnberg',
       opponent: 'Nürnberg CC',
-      competition: 'BCV Regionalliga',
+      competition: SQUAD_I.name,
       overs: 20,
       isHome: false,
     },
@@ -67,18 +71,19 @@ function sampleEvents(monday: LocalDate): ScheduledEvent[] {
       id: 'sample-ecc2-match',
       kind: 'match',
       team: ECC_II,
+      squad: SQUAD_II,
       date: addDays(monday, 6),
       startTime: toLocalTime('13:00'),
       ground: 'Erlangen ground',
       opponent: 'Fürth II',
-      competition: 'BCV Verbandsliga',
+      competition: SQUAD_II.name,
       overs: 20,
       isHome: true,
     },
   ]
 }
 
-/** A member of ECC I who attended 2 of the last 3 practices, with this week's still to come. */
+/** A member of ECC I's league squad who attended 2 of the last 3 practices, with this week's still to come. */
 export function getSampleWeekInput(now: Date): WeekInput {
   const monday = startOfWeek(getLocalDate(now))
   const wednesdayBefore = (weeksAgo: number) => addDays(monday, 2 - weeksAgo * DAYS_PER_WEEK)
@@ -91,7 +96,8 @@ export function getSampleWeekInput(now: Date): WeekInput {
 
   return {
     now,
-    ownTeam: ECC_I,
+    ownSquad: SQUAD_I,
+    ownTeamId: ECC_I.id,
     events: sampleEvents(monday),
     answers: {},
     practices: [

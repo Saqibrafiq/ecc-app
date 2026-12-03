@@ -46,14 +46,14 @@ flowchart LR
 
 ### Club rules, encoded and tested
 
-| Rule                                                                                      | Source             |
-| ----------------------------------------------------------------------------------------- | ------------------ |
-| A Saturday match means practice on Wednesday; a Sunday match, on Thursday.                | Club practice      |
-| At least **2 of the team's last 4 practices** to be selectable, with a running countdown. | Motion 2023/01     |
-| The 12th man and reserves carry over to the team's next match.                            | Motion 2023/10     |
-| A selected player who does not appear sits out the next match.                            | Motion 2023/10 (2) |
-| Only players flagged ECC I eligible play for ECC I; the Board can make exceptions.        | Motion 2024/06     |
-| Availability targets: 50 % of away matches, 80 % of the season for captains.              | Motions 2023/05-06 |
+| Rule                                                                                    | Source             |
+| --------------------------------------------------------------------------------------- | ------------------ |
+| A Saturday match means practice on Wednesday; a Sunday match, on Thursday.              | Club practice      |
+| At least **2 of the last 4 practice weeks** to be selectable, with a running countdown. | Motion 2023/01     |
+| The 12th man and reserves carry over to the squad's next match.                         | Motion 2023/10     |
+| A selected player who does not appear sits out the next match.                          | Motion 2023/10 (2) |
+| Only players flagged ECC I eligible play for ECC I; the Board can make exceptions.      | Motion 2024/06     |
+| Availability targets: 50 % of away matches, 80 % of the season for captains.            | Motions 2023/05-06 |
 
 The full set, with every decision the club took on edge cases, is in [arc42 §1](docs/arc42/01-introduction-and-goals.md).
 

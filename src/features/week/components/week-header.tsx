@@ -37,11 +37,11 @@ export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
         <span className="font-display text-sm font-semibold tracking-[0.18em] text-accent-match uppercase">
           {first && last
             ? t('teamWeek', {
-                team: week.ownTeam.name,
+                team: week.ownSquad.name,
                 from: format.dateTime(toDisplayDate(first.date), dayMonth),
                 to: format.dateTime(toDisplayDate(last.date), dayMonth),
               })
-            : week.ownTeam.name}
+            : week.ownSquad.name}
         </span>
         <h1 className="font-display text-4xl leading-none font-bold">
           {t('greeting', { name: memberName.split(' ')[0] ?? memberName })}

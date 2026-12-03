@@ -21,7 +21,13 @@ export type Team = {
 export type ScheduledEvent = {
   id: string
   kind: EventKind
+  /** The ECC team on the fixture or practice (ECC I, ECC II): shown, and checked for ECC I (R-4). */
   team: Team
+  /**
+   * Matches only: the season squad that plays it, named by its competition (ADR-0008). From the
+   * 2027 season the squad, not the team, decides whose match it is and which captain leads it.
+   */
+  squad?: Team
   date: LocalDate
   /** Club-local start; a match may not have one yet. */
   startTime: LocalTime | null
@@ -52,7 +58,7 @@ export type WeekEvent = ScheduledEvent & {
   /** When answers close, as an ISO instant. */
   closesAt: string
   isOpen: boolean
-  isOwnTeam: boolean
+  isOwnSquad: boolean
   answer: Answer | null
   reason: string | null
   /** Matches only: set once the Board has announced the squad (UC-12). */
@@ -60,7 +66,7 @@ export type WeekEvent = ScheduledEvent & {
 }
 
 /** One event on a day of the week strip. */
-export type DayMarker = { kind: EventKind; isOwnTeam: boolean }
+export type DayMarker = { kind: EventKind; isOwnSquad: boolean }
 
 export type WeekDay = {
   date: LocalDate
@@ -82,7 +88,7 @@ export type AttendanceSummary = {
 export type MyWeek = {
   today: LocalDate
   days: WeekDay[]
-  ownTeam: Team
+  ownSquad: Team
   /** The member's own team first: display order only (R-7). */
   ownEvents: WeekEvent[]
   otherEvents: WeekEvent[]

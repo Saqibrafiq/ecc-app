@@ -30,7 +30,7 @@ const FIXTURE = {
   team1: club(2, 'NCC-I', false),
   team2: club(1, 'ECC-I', true),
   ground: { name: 'Nürnberg', clubCode: 'NCC' },
-  competition: { name: 'BCV Regionalliga Bayern', maxOvers: 50 },
+  competition: { id: 3, name: 'BCV Regionalliga Bayern', maxOvers: 50 },
 }
 const APPROVED = {
   status: 'approved',

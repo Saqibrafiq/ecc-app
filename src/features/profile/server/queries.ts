@@ -14,8 +14,8 @@ const PREVIEW_PROFILE: Profile = {
   name: 'Saqib Rafiq',
   email: 'saqib@example.com',
   role: 'captain',
-  teamName: 'ECC I',
-  captainOfName: 'ECC I',
+  squadName: 'BCV Regionalliga Bayern',
+  captainOfName: 'BCV Regionalliga Bayern',
   playerName: 'Saqib Rafiq',
 }
 

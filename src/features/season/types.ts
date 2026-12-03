@@ -23,7 +23,7 @@ export type SeasonMatch = ScheduledEvent & { outcome: MatchOutcome | null }
 export type SeasonFixture = {
   id: string
   team: Team
-  isOwnTeam: boolean
+  isOwnSquad: boolean
   opponent: string
   competition: string
   overs: number | null
@@ -51,7 +51,8 @@ export type SeasonMonth = {
 
 /** The member's team's season so far: decided matches, and those still to come. */
 export type SeasonRecord = {
-  team: Team
+  /** The member's season squad (ADR-0008), whose matches the record counts. */
+  squad: Team
   played: number
   won: number
   lost: number

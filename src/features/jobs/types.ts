@@ -1,15 +1,19 @@
 import type { Countdown, LocalDate, SquadRole, TeamPractice } from '@/domain/club-rules'
 import type { ScheduledEvent } from '@/features/week'
 
-/** A member as the jobs see them: who they are, their team, the team they lead, the Board. */
+/** A member as the jobs see them: who they are, their squad, the squads they lead, the Board. */
 export type JobMember = {
   userId: number
   /** `null` until the Board links the account to a player. */
   playerId: number | null
-  /** The team squad the member belongs to. */
+  /** This season's squad the member plays in, by competition id (ADR-0008); `null`: none yet. */
+  squadId: string | null
+  /** The ECC team of that squad: its weekly practice is the member's (ADR-0008); `null`: none. */
   teamId: string | null
-  /** The team a captain leads. */
-  captainOfTeamId: string | null
+  /** The squads the member leads: as captain, or as vice-captain while the Board has them stand in. */
+  ledSquadIds: readonly string[]
+  /** The teams of those squads: the member checks in their weekly practice. */
+  ledTeamIds: readonly string[]
   /** An admin: approves squads (UC-11). */
   isBoard: boolean
 }
@@ -26,11 +30,13 @@ export type SquadState = {
   picks: readonly { playerId: number; role: SquadRole }[]
 }
 
-/** What a team's attendance standing needs (R-2, R-11), for a team whose practice was recorded. */
-export type TeamAttendance = {
+/** What a squad's attendance standing needs (R-2, R-11), once its team's practice is recorded. */
+export type SquadAttendance = {
+  squadId: string
+  /** The squad's ECC team: its recorded practice is when the squad's players are warned. */
   teamId: string
   seasonStart: LocalDate
-  /** The team's practices this season. */
+  /** The club's practices this season: every practice counts, since all are open (R-2). */
   practices: readonly TeamPractice[]
   /** The practices each player attended, by player id. */
   attended: ReadonlyMap<number, ReadonlySet<string>>
@@ -49,7 +55,7 @@ export type TickInput = {
   going: ReadonlyMap<string, ReadonlySet<number>>
   recordedPracticeIds: ReadonlySet<string>
   squads: readonly SquadState[]
-  attendance: readonly TeamAttendance[]
+  attendance: readonly SquadAttendance[]
 }
 
 /** A selection notice: the recipient's place in the announced squad, or `null` when not picked. */

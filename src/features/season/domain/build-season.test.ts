@@ -7,6 +7,9 @@ import { buildSeason, type SeasonInput } from './build-season'
 
 const ECC_I = { id: '1', name: 'ECC I' }
 const ECC_II = { id: '14', name: 'ECC II' }
+/** The season squads (ADR-0008): ECC I's in the league, ECC II's in the T20. */
+const SQUAD_I = { id: '3', name: 'BCV Regionalliga Bayern' }
+const SQUAD_II = { id: '4', name: 'BCV T20 1. Verbandsliga' }
 const WON: MatchOutcome = { result: 'won', margin: { unit: 'runs', value: 32 }, method: null }
 const LOST: MatchOutcome = { result: 'lost', margin: { unit: 'wickets', value: 4 }, method: null }
 
@@ -26,6 +29,7 @@ function match(overrides: Partial<SeasonMatch> = {}): SeasonMatch {
     isHome: false,
     outcome: null,
     ...overrides,
+    squad: overrides.squad ?? (overrides.team === ECC_II ? SQUAD_II : SQUAD_I),
   }
 }
 
@@ -33,7 +37,7 @@ function build(matches: SeasonMatch[], overrides: Partial<SeasonInput> = {}) {
   return buildSeason({
     year: 2026,
     today: day('2026-11-09'),
-    ownTeam: ECC_I,
+    ownSquad: SQUAD_I,
     matches,
     ...overrides,
   })
@@ -95,25 +99,25 @@ describe('buildSeason', () => {
     expect(fixtures?.[0]?.startTime).toBe('10:00')
   })
 
-  it("keeps the teams' fixtures apart, the member's own team first", () => {
+  it("keeps the teams' fixtures apart, the member's own squad first", () => {
     const season = build(
       [
         match({ team: ECC_I, opponent: 'CCB-I' }),
         match({ team: ECC_II, opponent: 'WUC', isHome: true, overs: undefined }),
       ],
-      { ownTeam: ECC_II },
+      { ownSquad: SQUAD_II },
     )
 
     const fixtures = season.months[0]?.days[0]?.fixtures ?? []
-    expect(fixtures.map((fixture) => [fixture.team.name, fixture.isOwnTeam])).toEqual([
+    expect(fixtures.map((fixture) => [fixture.team.name, fixture.isOwnSquad])).toEqual([
       ['ECC II', true],
       ['ECC I', false],
     ])
     expect(fixtures[0]).toMatchObject({ isHome: true, overs: null })
   })
 
-  it('orders the teams by name for a member without a team', () => {
-    const season = build([match({ team: ECC_II }), match({ team: ECC_I })], { ownTeam: null })
+  it('orders the teams by name for a member in no squad', () => {
+    const season = build([match({ team: ECC_II }), match({ team: ECC_I })], { ownSquad: null })
 
     expect(season.months[0]?.days[0]?.fixtures.map((fixture) => fixture.team.name)).toEqual([
       'ECC I',
@@ -122,7 +126,7 @@ describe('buildSeason', () => {
     expect(season.record).toBeNull()
   })
 
-  it("counts the own team's decided matches, without abandoned ones, and those to come", () => {
+  it("counts the own squad's decided matches, without abandoned ones, and those to come", () => {
     const outcome = (result: MatchOutcome['result']): MatchOutcome => ({
       result,
       margin: null,
@@ -138,7 +142,21 @@ describe('buildSeason', () => {
       match({ team: ECC_II, date: day('2026-04-11'), outcome: WON }),
     ])
 
-    expect(season.record).toEqual({ team: ECC_I, played: 3, won: 1, lost: 1, remaining: 1 })
+    expect(season.record).toEqual({ squad: SQUAD_I, played: 3, won: 1, lost: 1, remaining: 1 })
+  })
+
+  it("counts only the member's squad, not the rest of their team", () => {
+    const t20 = { id: '1', name: 'BCV T20 Regionalliga Bayern' }
+    const season = build([
+      match({ date: day('2026-04-11'), outcome: WON }),
+      match({ date: day('2026-04-12'), outcome: WON, squad: t20 }),
+    ])
+
+    expect(season.record).toMatchObject({ played: 1, won: 1 })
+    expect(season.months[0]?.days.flatMap((d) => d.fixtures.map((f) => f.isOwnSquad))).toEqual([
+      true,
+      false,
+    ])
   })
 
   it('reads missing match details as empty, and an empty season as no months', () => {

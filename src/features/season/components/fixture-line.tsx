@@ -38,7 +38,7 @@ export function FixtureLine({ fixture, isNext }: FixtureLineProps) {
         <span
           className={cn(
             'text-xs font-bold tracking-wide uppercase',
-            fixture.isOwnTeam ? 'text-accent-match' : 'text-text-muted',
+            fixture.isOwnSquad ? 'text-accent-match' : 'text-text-muted',
           )}
         >
           {fixture.team.name}

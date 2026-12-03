@@ -46,7 +46,7 @@ export function AttendanceView({ result, requestCorrection }: AttendanceViewProp
   return (
     <Stagger className="flex flex-col gap-5">
       <ScreenHeader
-        eyebrow={t('eyebrow', { team: ledger.team.name, season: ledger.season })}
+        eyebrow={t('eyebrow', { team: ledger.squad.name, season: ledger.season })}
         title={t('title')}
         previewNote={isPreview ? t('preview') : undefined}
       />

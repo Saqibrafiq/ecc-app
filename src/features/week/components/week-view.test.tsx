@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { renderWithIntl } from '@/shared/testing/render-with-intl'
 
-import { ECC_II, ECC_III, makeWeek, MATCH, PRACTICE } from '../test-factories'
+import { ECC_II, ECC_III, makeWeek, MATCH, PRACTICE, SQUAD_II, SQUAD_III } from '../test-factories'
 import { WeekView } from './week-view'
 
 function week(overrides: Partial<Parameters<typeof WeekView>[0]['result']> = {}) {
@@ -22,7 +22,7 @@ describe('WeekView', () => {
     renderWithIntl(<WeekView result={week()} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Hi Saqib' })).toBeInTheDocument()
-    expect(screen.getByText('ECC I · Nov 9 – Nov 15')).toBeInTheDocument()
+    expect(screen.getByText('BCV Regionalliga Bayern · Nov 9 – Nov 15')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'This week' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: /vs NCC-I/i })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: /ECC I practice/i })).toBeInTheDocument()
@@ -70,8 +70,8 @@ describe('WeekView', () => {
           week: makeWeek([
             PRACTICE,
             MATCH,
-            { ...MATCH, id: 'fixture-13', team: ECC_II, opponent: 'TSVGC' },
-            { ...MATCH, id: 'fixture-14', team: ECC_III, opponent: 'SDTCC-I' },
+            { ...MATCH, id: 'fixture-13', team: ECC_II, squad: SQUAD_II, opponent: 'TSVGC' },
+            { ...MATCH, id: 'fixture-14', team: ECC_III, squad: SQUAD_III, opponent: 'SDTCC-I' },
           ]),
         })}
       />,

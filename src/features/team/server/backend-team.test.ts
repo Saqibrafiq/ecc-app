@@ -13,8 +13,9 @@ import type * as BackendClient from '@/shared/backend/client'
 const { BackendError } = await import('@/shared/backend/client')
 const { getBackendTeamWeek, loadCheckIn, loadSelection } = await import('./backend-team')
 
-const CAPTAIN = { teamId: 1, token: 'jwt', isAdmin: false }
-const ADMIN = { teamId: null, token: 'jwt', isAdmin: true }
+const CAPTAIN = { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false }
+const OTHER_CAPTAIN = { squadIds: ['4'], teamIds: ['14'], token: 'jwt', isAdmin: false }
+const ADMIN = { squadIds: [], teamIds: [], token: 'jwt', isAdmin: true }
 // Wednesday 11 November 2026, 21:00 in Erlangen.
 const NOW = new Date('2026-11-11T20:00:00Z')
 
@@ -31,9 +32,36 @@ const FIXTURE = {
   team1: team(2, 'NCC-I', false),
   team2: team(1, 'ECC-I', true),
   ground: { name: 'Nürnberg', clubCode: 'NCC' },
-  competition: { name: 'BCV Regionalliga', maxOvers: 50 },
+  competition: { id: 3, name: 'BCV Regionalliga Bayern', maxOvers: 50 },
 }
+const SQUAD_I = { id: '3', name: 'BCV Regionalliga Bayern' }
+const SQUAD_II = { id: '4', name: 'BCV T20 1. Verbandsliga' }
+/** The 2026 season's squads (ADR-0008): ECC I's in competition 3, ECC II's in 4. */
+const SEASON_SQUADS = [
+  {
+    competition: { id: 4, name: SQUAD_II.name, season: '2026' },
+    team: { id: 14, shortName: 'ECC-II' },
+    players: [70, 71],
+    captain: 71,
+  },
+  {
+    competition: { id: 3, name: SQUAD_I.name, season: '2026' },
+    team: { id: 1, shortName: 'ECC-I' },
+    players: [52, 53, 54, 55],
+    captain: 53,
+  },
+  // Another season's squad never counts.
+  {
+    competition: { id: 1, name: 'Old league', season: '2025' },
+    team: { id: 1, shortName: 'ECC-I' },
+    players: [52],
+    captain: 52,
+  },
+]
+/** ECC I's weekly practice, Wednesday before its Saturday match (R-1). */
 const PRACTICE = { id: 6, team: 1, date: '2026-11-11T12:00:00.000Z', startTime: '18:30' }
+/** ECC II's weekly practice on Thursday, its default day without a weekend match (R-1). */
+const ECC_II_PRACTICE = { id: 7, team: 14, date: '2026-11-12T12:00:00.000Z', isCancelled: true }
 const PLAYERS = [
   { id: 52, name: 'Saqib Rafiq', isEcc1Eligible: true },
   { id: 53, name: 'Ali Shaan', isEcc1Eligible: true },
@@ -122,9 +150,10 @@ function backend({
     }
     if (path.startsWith('/practice-sessions')) {
       return respond({
-        docs: [PRACTICE, { id: 7, team: 14, date: '2026-11-12T12:00:00.000Z', isCancelled: true }],
+        docs: [PRACTICE, ECC_II_PRACTICE],
       })
     }
+    if (path.startsWith('/season-squads')) return respond({ docs: SEASON_SQUADS })
     if (path.startsWith('/squads') && path.includes('fixture%5D%5Bin')) {
       return respond({ docs: squadSummaries })
     }
@@ -153,20 +182,27 @@ function backend({
 const calls = () =>
   request.mock.calls.map(([options]) => options as { path: string; method?: string })
 
+/** The player ids a request for players asked for. */
+const requestedPlayerIds = () => {
+  const path = calls().find((call) => call.path.startsWith('/players'))?.path ?? ''
+  return new URLSearchParams(path.split('?')[1]).get('where[id][in]')
+}
+
 beforeEach(() => {
   request.mockReset()
 })
 
 describe('getBackendTeamWeek', () => {
-  it("lists the captain's practices with their check-in and matches with their squad", async () => {
+  it("lists its team's practice with the check-in and the squad's matches", async () => {
     backend()
 
     const week = await getBackendTeamWeek(CAPTAIN, null, NOW)
 
-    expect(week.team).toEqual({ id: '1', name: 'ECC I' })
+    expect(week.team).toEqual(SQUAD_I)
     expect(week.choices).toEqual([])
     expect(week.practices).toEqual([
       expect.objectContaining({
+        event: expect.objectContaining({ team: { id: '1', name: 'ECC I' } }) as unknown,
         practiceId: 6,
         isRecorded: false,
         isCancelled: false,
@@ -187,17 +223,34 @@ describe('getBackendTeamWeek', () => {
     expect(week.practices[0]?.canCheckIn).toBe(false)
   })
 
-  it('names a team it does not know by its id, and reads no squads without matches', async () => {
+  it("shows another team's captain their own practice and none of this squad's matches", async () => {
     backend()
-    const week = await getBackendTeamWeek({ ...CAPTAIN, teamId: 72 }, null, NOW)
+    const week = await getBackendTeamWeek(OTHER_CAPTAIN, null, NOW)
 
-    expect(week).toMatchObject({ team: { id: '72', name: '' }, practices: [], matches: [] })
+    expect(week).toMatchObject({ team: SQUAD_II, matches: [] })
+    expect(week.practices).toEqual([
+      expect.objectContaining({ practiceId: 7, isCancelled: true, canCheckIn: false }),
+    ])
     expect(calls().some((call) => call.path.includes('fixture%5D%5Bin'))).toBe(false)
+  })
+
+  it('has no squad for a captain whose squad is not in this season', async () => {
+    backend()
+    const week = await getBackendTeamWeek({ ...CAPTAIN, squadIds: ['1'], teamIds: [] }, null, NOW)
+
+    expect(week).toMatchObject({
+      team: { id: '', name: '' },
+      choices: [],
+      practices: [],
+      matches: [],
+      corrections: [],
+    })
+    expect(calls().some((call) => call.path.startsWith('/attendance-corrections'))).toBe(false)
   })
 })
 
 describe('getBackendTeamWeek: correction requests', () => {
-  it("lists the team's open requests, oldest practice first", async () => {
+  it("lists the open requests at its team's practices, oldest practice first", async () => {
     backend({
       corrections: [
         {
@@ -221,29 +274,31 @@ describe('getBackendTeamWeek: correction requests', () => {
       { id: 1, playerName: 'Ali Shaan', practiceDate: '2026-10-28', note: 'Came late' },
       { id: 2, playerName: 'Bilal Mir', practiceDate: '2026-11-04', note: '' },
     ])
-    expect(calls().find((call) => call.path.startsWith('/attendance-corrections'))?.path).toContain(
-      'where%5Bstatus%5D%5Bequals%5D=requested',
-    )
+    const path = calls().find((call) => call.path.startsWith('/attendance-corrections'))?.path
+    expect(path).toContain('where%5Bstatus%5D%5Bequals%5D=requested')
+    expect(path).toContain('where%5Bteam%5D%5Bin%5D=1')
   })
 })
 
 describe('getBackendTeamWeek for an admin', () => {
-  it('shows the requested team, with every team to switch to', async () => {
+  it("shows the requested squad, with this season's squads to switch to", async () => {
     backend()
 
-    const week = await getBackendTeamWeek(ADMIN, 14, NOW)
+    const week = await getBackendTeamWeek(ADMIN, '4', NOW)
 
-    expect(week.team).toEqual({ id: '14', name: 'ECC II' })
-    expect(week.choices.map((team) => team.name)).toEqual(['ECC I', 'ECC II'])
-    expect(week.practices).toEqual([expect.objectContaining({ practiceId: 7, isCancelled: true })])
+    expect(week.team).toEqual(SQUAD_II)
+    expect(week.choices).toEqual([SQUAD_I, SQUAD_II])
+    expect(week.matches).toEqual([])
+    // The practice of the squad's team: ECC II's.
+    expect(week.practices.map((practice) => practice.practiceId)).toEqual([7])
   })
 
-  it('falls back to the first team for an unknown or missing choice', async () => {
+  it('falls back to the first squad for an unknown or missing choice', async () => {
     backend()
-    await expect(getBackendTeamWeek(ADMIN, 99, NOW)).resolves.toMatchObject({ team: { id: '1' } })
+    await expect(getBackendTeamWeek(ADMIN, '99', NOW)).resolves.toMatchObject({ team: SQUAD_I })
 
     backend()
-    await expect(getBackendTeamWeek(ADMIN, null, NOW)).resolves.toMatchObject({ team: { id: '1' } })
+    await expect(getBackendTeamWeek(ADMIN, null, NOW)).resolves.toMatchObject({ team: SQUAD_I })
   })
 })
 
@@ -277,9 +332,8 @@ describe('loadCheckIn', () => {
 
     expect(data?.checkIn).toMatchObject({ isRecorded: true, isCancelled: true, canCheckIn: false })
     expect(data?.records).toEqual([{ id: 1, playerId: '90', attended: true }])
-    expect(calls().find((call) => call.path.startsWith('/players'))?.path).toContain(
-      'id%5D%5Bin%5D=90',
-    )
+    // The players of the team's squads, then everyone recorded.
+    expect(requestedPlayerIds()).toBe('52,53,54,55,90')
   })
 
   it('lists a player from the other squad who said Going: practices are open to every member', async () => {
@@ -293,19 +347,40 @@ describe('loadCheckIn', () => {
 
     await loadCheckIn(CAPTAIN, 6, NOW)
 
-    const players = calls().find((call) => call.path.startsWith('/players'))?.path ?? ''
-    expect(new URLSearchParams(players.split('?')[1]).get('where[or][1][id][in]')).toBe('52,91')
+    expect(requestedPlayerIds()).toBe('52,53,54,55,91')
   })
 
-  it("lets an admin check in any team's practice", async () => {
-    backend({ practice: { ...PRACTICE, team: 14 } })
+  it("lets the team's captain and an admin check in ECC II's practice", async () => {
+    for (const actor of [OTHER_CAPTAIN, ADMIN]) {
+      backend({ practice: { ...ECC_II_PRACTICE, isCancelled: false } })
 
-    await expect(loadCheckIn(ADMIN, 6, NOW)).resolves.toMatchObject({ teamId: 14 })
+      const data = await loadCheckIn(actor, 7, NOW)
+
+      expect(data).toMatchObject({ teamId: 14 })
+      expect(data?.checkIn.practice.team).toEqual({ id: '14', name: 'ECC II' })
+    }
   })
 
-  it("has nothing for another team's practice or a missing one", async () => {
-    backend({ practice: { ...PRACTICE, team: 14 } })
+  it("keeps a captain out of the other team's practice", async () => {
+    backend({ practice: { ...ECC_II_PRACTICE, isCancelled: false } })
+
     await expect(loadCheckIn(CAPTAIN, 7, NOW)).resolves.toBeNull()
+  })
+
+  it("lists the team's squad players and anyone who said Going, in a week without a match", async () => {
+    backend({
+      practice: { ...ECC_II_PRACTICE, isCancelled: false },
+      answers: [{ player: 52, response: 'going' }],
+    })
+
+    await loadCheckIn(OTHER_CAPTAIN, 7, NOW)
+
+    expect(requestedPlayerIds()).toBe('70,71,52')
+  })
+
+  it('has nothing for a member who leads no squad, or a missing practice', async () => {
+    backend()
+    await expect(loadCheckIn({ ...CAPTAIN, squadIds: [], teamIds: [] }, 6, NOW)).resolves.toBeNull()
 
     backend({ practice: 'missing' })
     await expect(loadCheckIn(CAPTAIN, 999, NOW)).resolves.toBeNull()
@@ -346,6 +421,8 @@ describe('loadSelection', () => {
       ['Bilal Mir', 'not-selectable'],
     ])
     expect(data?.selection.candidates[0]?.eligibility.override).toBe('exception')
+    // The candidates come from the match's season squad.
+    expect(requestedPlayerIds()).toBe('52,53,54,55')
   })
 
   it("marks the last announced squad's 12th man and reserves, and its no-shows sit out", async () => {
@@ -419,9 +496,9 @@ describe('loadSelection', () => {
     expect((error as Error).cause).toBeInstanceOf(BackendError)
   })
 
-  it("lets an admin select for any team's match, with the squad's deadline and exceptions", async () => {
+  it("lets an admin select for any squad's match, with the squad's deadline and exceptions", async () => {
     backend({
-      fixture: { ...FIXTURE, team2: team(14, 'ECC-II', true) },
+      fixture: { ...FIXTURE, competition: { id: 4, name: SQUAD_II.name, maxOvers: 20 } },
       squads: [[{ ...SQUAD, deadlineDay: 'thursday' }]],
     })
 
@@ -431,8 +508,8 @@ describe('loadSelection', () => {
     })
   })
 
-  it("has nothing for another team's match, a fixture without the club, or a missing one", async () => {
-    backend({ fixture: { ...FIXTURE, team2: team(14, 'ECC-II', true) } })
+  it("has nothing for another squad's match, a fixture without the club, or a missing one", async () => {
+    backend({ fixture: { ...FIXTURE, competition: { id: 4, name: SQUAD_II.name, maxOvers: 20 } } })
     await expect(loadSelection(CAPTAIN, 60, NOW)).resolves.toBeNull()
 
     backend({ fixture: { ...FIXTURE, team2: team(3, 'TSV', false) } })

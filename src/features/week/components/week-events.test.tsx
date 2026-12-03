@@ -34,7 +34,7 @@ const PRACTICE: WeekEvent = {
   ground: 'Erlangen ground',
   closesAt: '2027-05-05T04:30:00.000Z',
   isOpen: true,
-  isOwnTeam: true,
+  isOwnSquad: true,
   answer: null,
   reason: null,
   announcement: null,
@@ -57,7 +57,7 @@ const OTHER_PRACTICE: WeekEvent = {
   id: 'practice-ii',
   team: ECC_II,
   date: day('2027-05-06'),
-  isOwnTeam: false,
+  isOwnSquad: false,
 }
 const OTHER_MATCH: WeekEvent = {
   ...MATCH,
@@ -65,7 +65,7 @@ const OTHER_MATCH: WeekEvent = {
   team: ECC_II,
   date: day('2027-05-09'),
   opponent: 'TSVGC',
-  isOwnTeam: false,
+  isOwnSquad: false,
 }
 
 const saving = (status: AnswerOutcome = 'saved') => vi.fn(() => Promise.resolve({ status }))

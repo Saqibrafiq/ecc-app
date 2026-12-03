@@ -22,6 +22,7 @@ test.describe('your week', () => {
   test('answers Going and Not going with a reason', async ({ page }) => {
     await page.goto('/')
     const match = page.getByRole('article', { name: /vs Nürnberg CC/i })
+    // The member's team's practice is theirs to answer; the other team's is open to join.
     const practice = page.getByRole('article', { name: /ECC I practice/i })
 
     await practice.getByRole('button', { name: 'Going', exact: true }).click()

@@ -29,7 +29,7 @@ describe('planSquadNotices: approval (UC-11)', () => {
 })
 
 describe('planSquadNotices: returned (UC-11)', () => {
-  it("tells the team's captain the Board sent the squad back", () => {
+  it("tells the squad's captain the Board sent the squad back", () => {
     expect(plan({ squads: [squad('fixture-61', 'returned')] })).toEqual([
       { kind: 'returned', key: `returned:fixture-61:${STAMP}:3`, userId: 3, match: MATCH_II },
     ])

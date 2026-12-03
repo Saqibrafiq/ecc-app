@@ -30,7 +30,10 @@ vi.mock('./backend-team', () => ({
 
 const { getCheckIn, getSquadSelection, getTeamWeek, isTeamCaptain } = await import('./queries')
 
-const CAPTAIN: TeamAccess = { kind: 'allowed', actor: { teamId: 1, token: 'jwt', isAdmin: false } }
+const CAPTAIN: TeamAccess = {
+  kind: 'allowed',
+  actor: { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false },
+}
 
 beforeEach(() => {
   mocks.isConfigured = true
@@ -94,12 +97,12 @@ describe('with the backend', () => {
       isPreview: false,
     })
     expect(mocks.teamWeek).toHaveBeenCalledWith(
-      { teamId: 1, token: 'jwt', isAdmin: false },
+      { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false },
       null,
       new Date('2026-11-09T09:00:00Z'),
     )
     expect(mocks.checkIn).toHaveBeenCalledWith(
-      { teamId: 1, token: 'jwt', isAdmin: false },
+      { squadIds: ['3'], teamIds: ['1'], token: 'jwt', isAdmin: false },
       6,
       new Date('2026-11-09T09:00:00Z'),
     )

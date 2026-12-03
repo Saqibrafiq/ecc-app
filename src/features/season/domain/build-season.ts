@@ -15,7 +15,7 @@ export type SeasonInput = {
   year: number
   today: LocalDate
   /** The member's team, or `null` without a team squad. */
-  ownTeam: Team | null
+  ownSquad: Team | null
   matches: readonly SeasonMatch[]
 }
 
@@ -38,11 +38,11 @@ function fixtureKey(match: SeasonMatch): string {
   return [match.date, match.team.id, match.opponent ?? '', match.competition ?? ''].join('|')
 }
 
-function toFixture(match: SeasonMatch, ownTeamId: string | null): SeasonFixture {
+function toFixture(match: SeasonMatch, ownSquadId: string | null): SeasonFixture {
   return {
     id: match.id,
     team: match.team,
-    isOwnTeam: match.team.id === ownTeamId,
+    isOwnSquad: match.squad?.id === ownSquadId,
     opponent: match.opponent ?? '',
     competition: match.competition ?? '',
     overs: match.overs ?? null,
@@ -55,17 +55,17 @@ function toFixture(match: SeasonMatch, ownTeamId: string | null): SeasonFixture 
 
 /** Own team first, then by team name, so a day always reads the same way. */
 function byTeam(a: SeasonFixture, b: SeasonFixture): number {
-  return Number(b.isOwnTeam) - Number(a.isOwnTeam) || a.team.name.localeCompare(b.team.name)
+  return Number(b.isOwnSquad) - Number(a.isOwnSquad) || a.team.name.localeCompare(b.team.name)
 }
 
-function groupDays(matches: readonly SeasonMatch[], ownTeamId: string | null) {
+function groupDays(matches: readonly SeasonMatch[], ownSquadId: string | null) {
   const days = new Map<LocalDate, Map<string, SeasonFixture>>()
   for (const match of [...matches].sort(byDateAndTime)) {
     const fixtures = days.get(match.date) ?? new Map<string, SeasonFixture>()
     const key = fixtureKey(match)
     const existing = fixtures.get(key)
     if (existing) existing.outcomes.push(match.outcome)
-    else fixtures.set(key, toFixture(match, ownTeamId))
+    else fixtures.set(key, toFixture(match, ownSquadId))
     days.set(match.date, fixtures)
   }
   return [...days.entries()].map(([date, fixtures]) => ({
@@ -86,12 +86,12 @@ function toMonths(days: readonly SeasonDay[]): SeasonMonth[] {
   }))
 }
 
-function getRecord(matches: readonly SeasonMatch[], ownTeam: Team | null): SeasonRecord | null {
-  if (!ownTeam) return null
-  const own = matches.filter((match) => match.team.id === ownTeam.id)
+function getRecord(matches: readonly SeasonMatch[], ownSquad: Team | null): SeasonRecord | null {
+  if (!ownSquad) return null
+  const own = matches.filter((match) => match.squad?.id === ownSquad.id)
   const results = own.flatMap((match) => (match.outcome ? [match.outcome.result] : []))
   return {
-    team: ownTeam,
+    squad: ownSquad,
     played: results.filter((result) => PLAYED_RESULTS.has(result)).length,
     won: results.filter((result) => result === 'won').length,
     lost: results.filter((result) => result === 'lost').length,
@@ -104,13 +104,13 @@ function getRecord(matches: readonly SeasonMatch[], ownTeam: Team | null): Seaso
  * fixture. The first match day from `today` on is marked `next`; a match day today counts as next,
  * so the screen opens on it until the day is over.
  */
-export function buildSeason({ year, today, ownTeam, matches }: SeasonInput): Season {
-  const grouped = groupDays(matches, ownTeam?.id ?? null)
+export function buildSeason({ year, today, ownSquad, matches }: SeasonInput): Season {
+  const grouped = groupDays(matches, ownSquad?.id ?? null)
   const nextDate = grouped.find((day) => day.date >= today)?.date ?? null
   const days: SeasonDay[] = grouped.map((day) => ({
     ...day,
     state: day.date < today ? 'played' : day.date === nextDate ? 'next' : 'upcoming',
   }))
 
-  return { year, today, months: toMonths(days), nextDate, record: getRecord(matches, ownTeam) }
+  return { year, today, months: toMonths(days), nextDate, record: getRecord(matches, ownSquad) }
 }

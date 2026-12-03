@@ -62,7 +62,6 @@ describe('getCurrentMember', () => {
         name: 'Saqib Rafiq',
         role: 'captain',
         player: { id: 52 },
-        captainOf: 1,
       },
     })
 
@@ -72,7 +71,6 @@ describe('getCurrentMember', () => {
       name: 'Saqib Rafiq',
       role: 'captain',
       playerId: 52,
-      captainOfTeamId: 1,
     })
     expect(mocks.request).toHaveBeenCalledWith(
       expect.objectContaining({ path: '/users/me', auth: { as: 'member', token: 'jwt' } }),
@@ -85,7 +83,6 @@ describe('getCurrentMember', () => {
     await expect(getCurrentMember()).resolves.toMatchObject({
       name: null,
       playerId: null,
-      captainOfTeamId: null,
     })
   })
 

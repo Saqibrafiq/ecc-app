@@ -20,7 +20,6 @@ const meSchema = z.object({
       name: z.string().nullish(),
       role: z.enum(['player', 'captain', 'admin']),
       player: relationIdSchema.nullish(),
-      captainOf: relationIdSchema.nullish(),
     })
     .nullable(),
 })
@@ -54,7 +53,6 @@ export const getCurrentMember = cache(async (): Promise<Member | null> => {
       name: user.name ?? null,
       role: user.role,
       playerId: user.player ?? null,
-      captainOfTeamId: user.captainOf ?? null,
     }
   } catch (error) {
     if (isAccessError(error)) return null

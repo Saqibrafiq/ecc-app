@@ -21,12 +21,13 @@ export const fixtureDocSchema = z.object({
   team1: teamDocSchema,
   team2: teamDocSchema,
   ground: z.object({ name: z.string(), clubCode: z.string().nullish() }).nullish(),
-  competition: z.object({ name: z.string(), maxOvers: z.number().nullish() }),
+  competition: z.object({ id: z.number(), name: z.string(), maxOvers: z.number().nullish() }),
 })
 export type FixtureDoc = z.infer<typeof fixtureDocSchema>
 
 export const practiceDocSchema = z.object({
   id: z.number(),
+  // Each ECC team's weekly practice (ADR-0008): the team is required.
   team: relationIdSchema,
   date: z.string(),
   startTime: z.string().nullish(),
@@ -83,6 +84,7 @@ export function toMatchEvent(doc: FixtureDoc): ScheduledEvent | null {
     id: `fixture-${String(doc.id)}`,
     kind: 'match',
     team: toTeam(club),
+    squad: { id: String(doc.competition.id), name: doc.competition.name },
     date: toLocalDay(doc.date),
     startTime: toTime(doc.startTime),
     ground: doc.ground?.name ?? '',
@@ -91,6 +93,11 @@ export function toMatchEvent(doc: FixtureDoc): ScheduledEvent | null {
     overs: doc.competition.maxOvers ?? undefined,
     isHome: doc.ground?.clubCode?.toUpperCase() === CLUB_CODE,
   }
+}
+
+/** The ECC team whose weekly practice it is (ADR-0008). */
+export function getPracticeTeam(doc: PracticeDoc, teams: ReadonlyMap<number, Team>): Team {
+  return teams.get(doc.team) ?? { id: String(doc.team), name: '' }
 }
 
 export function toPracticeEvent(doc: PracticeDoc, team: Team): ScheduledEvent {
