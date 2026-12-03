@@ -1,4 +1,4 @@
-import { CalendarOff } from 'lucide-react'
+import { CalendarOff, UsersRound } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { getAvailabilityDeadline } from '@/domain/club-rules'
@@ -83,7 +83,15 @@ export function BoardView({ result }: BoardViewProps) {
               })
             : undefined
         }
-      />
+      >
+        <Link
+          href="/board/season-squads"
+          className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
+        >
+          <UsersRound aria-hidden="true" className="size-4" />
+          {t('seasonSquadsLink')}
+        </Link>
+      </ScreenHeader>
       {matches.length === 0 ? (
         <StateCard
           icon={<CalendarOff aria-hidden="true" className="size-5" />}

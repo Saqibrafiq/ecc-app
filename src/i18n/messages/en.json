@@ -11,7 +11,9 @@
     "attendanceTitle": "Your attendance",
     "profileTitle": "Profile",
     "matchDayTitle": "Match day",
-    "seasonTitle": "Season schedule"
+    "seasonTitle": "Season schedule",
+    "seasonSquadsTitle": "Season squads",
+    "seasonSquadTitle": "Edit season squad"
   },
   "button": {
     "going": "Going",
@@ -358,6 +360,72 @@
       "not-allowed": "The squad has changed in the meantime. Reload the page.",
       "unauthorized": "Only the Board can do this.",
       "error": "That could not be saved. Please try again."
+    },
+    "seasonSquadsLink": "Season squads",
+    "seasonSquads": {
+      "eyebrow": "Board · Season {season}",
+      "title": "Season squads",
+      "back": "Board",
+      "preview": "Preview with sample data",
+      "players": "Players",
+      "captain": "Captain",
+      "viceCaptain": "Vice-captain",
+      "standingIn": "Stands in",
+      "edit": "Edit squad",
+      "create": "Create squad",
+      "unplaced": "{count, plural, =0 {Every player is in a squad.} one {# player is in no squad yet.} other {# players are in no squad yet.}}",
+      "empty": {
+        "title": "No competitions yet",
+        "text": "Add the {season} competitions on the club website first; their squads appear here."
+      },
+      "warning": {
+        "not-created": "Not created yet",
+        "no-players": "No players yet",
+        "no-captain": "No captain yet",
+        "no-vice-captain": "No vice-captain yet"
+      },
+      "notFound": {
+        "title": "Not found",
+        "text": "This is not a competition of the season.",
+        "back": "Back to the season squads"
+      },
+      "editor": {
+        "team": "Team",
+        "teamHint": "Its players practise with this team, and its captain runs that practice.",
+        "players": "{count, plural, =0 {Players} other {Players (#)}}",
+        "add": "Add",
+        "leadersHint": "Tap C for the captain and VC for the vice-captain.",
+        "noPlayers": "No players yet. Add the players the Board picked for this squad.",
+        "makeCaptain": "{name} as captain",
+        "makeViceCaptain": "{name} as vice-captain",
+        "remove": "Remove {name}",
+        "standIn": "Vice-captain stands in",
+        "standInHint": "While on, {name} has the captain's tasks: check-in, selection, match day.",
+        "standInNoVice": "Choose a vice-captain first.",
+        "addTitle": "Add players",
+        "addDescription": "Each player is in one squad of the season.",
+        "search": "Search players",
+        "noMatches": "No player found.",
+        "inOtherSquad": "In {squad}",
+        "close": "Close",
+        "save": "Save squad",
+        "create": "Create squad",
+        "saving": "Saving…"
+      },
+      "problem": {
+        "no-team": "Choose the team.",
+        "captain-not-in-squad": "The captain must be a player of the squad.",
+        "vice-not-in-squad": "The vice-captain must be a player of the squad.",
+        "same-captain-and-vice": "Captain and vice-captain must be two players.",
+        "standing-in-without-vice": "Only a vice-captain can stand in."
+      },
+      "outcome": {
+        "saved": "Squad saved.",
+        "invalid": "This squad cannot be saved as it is.",
+        "refused": "Not saved: {reason}",
+        "unauthorized": "Only the Board can change squads. Please sign in again.",
+        "error": "Saving failed. Please try again."
+      }
     }
   },
   "attendance": {

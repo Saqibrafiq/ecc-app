@@ -11,7 +11,9 @@
     "attendanceTitle": "Deine Anwesenheit",
     "profileTitle": "Profil",
     "matchDayTitle": "Spieltag",
-    "seasonTitle": "Saisonplan"
+    "seasonTitle": "Saisonplan",
+    "seasonSquadsTitle": "Saisonkader",
+    "seasonSquadTitle": "Saisonkader bearbeiten"
   },
   "button": {
     "going": "Dabei",
@@ -358,6 +360,72 @@
       "not-allowed": "Der Kader hat sich inzwischen geändert. Lade die Seite neu.",
       "unauthorized": "Das kann nur der Vorstand.",
       "error": "Das konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+    },
+    "seasonSquadsLink": "Saisonkader",
+    "seasonSquads": {
+      "eyebrow": "Vorstand · Saison {season}",
+      "title": "Saisonkader",
+      "back": "Vorstand",
+      "preview": "Vorschau mit Beispieldaten",
+      "players": "Spieler",
+      "captain": "Kapitän",
+      "viceCaptain": "Vizekapitän",
+      "standingIn": "Vertritt",
+      "edit": "Kader bearbeiten",
+      "create": "Kader anlegen",
+      "unplaced": "{count, plural, =0 {Alle Spieler sind in einem Kader.} one {# Spieler ist noch in keinem Kader.} other {# Spieler sind noch in keinem Kader.}}",
+      "empty": {
+        "title": "Noch keine Wettbewerbe",
+        "text": "Lege zuerst die Wettbewerbe der Saison {season} auf der Vereinswebsite an; ihre Kader erscheinen dann hier."
+      },
+      "warning": {
+        "not-created": "Noch nicht angelegt",
+        "no-players": "Noch keine Spieler",
+        "no-captain": "Noch kein Kapitän",
+        "no-vice-captain": "Noch kein Vizekapitän"
+      },
+      "notFound": {
+        "title": "Nicht gefunden",
+        "text": "Das ist kein Wettbewerb der Saison.",
+        "back": "Zurück zu den Saisonkadern"
+      },
+      "editor": {
+        "team": "Mannschaft",
+        "teamHint": "Seine Spieler trainieren mit dieser Mannschaft, sein Kapitän leitet dieses Training.",
+        "players": "{count, plural, =0 {Spieler} other {Spieler (#)}}",
+        "add": "Hinzufügen",
+        "leadersHint": "Tippe C für den Kapitän und VC für den Vizekapitän.",
+        "noPlayers": "Noch keine Spieler. Füge die vom Vorstand gewählten Spieler hinzu.",
+        "makeCaptain": "{name} als Kapitän",
+        "makeViceCaptain": "{name} als Vizekapitän",
+        "remove": "{name} entfernen",
+        "standIn": "Vizekapitän vertritt",
+        "standInHint": "Solange aktiv, hat {name} die Aufgaben des Kapitäns: Check-in, Aufstellung, Spieltag.",
+        "standInNoVice": "Wähle zuerst einen Vizekapitän.",
+        "addTitle": "Spieler hinzufügen",
+        "addDescription": "Jeder Spieler ist in einem Kader der Saison.",
+        "search": "Spieler suchen",
+        "noMatches": "Kein Spieler gefunden.",
+        "inOtherSquad": "Im Kader {squad}",
+        "close": "Schließen",
+        "save": "Kader speichern",
+        "create": "Kader anlegen",
+        "saving": "Wird gespeichert…"
+      },
+      "problem": {
+        "no-team": "Wähle die Mannschaft.",
+        "captain-not-in-squad": "Der Kapitän muss Spieler des Kaders sein.",
+        "vice-not-in-squad": "Der Vizekapitän muss Spieler des Kaders sein.",
+        "same-captain-and-vice": "Kapitän und Vizekapitän müssen zwei Spieler sein.",
+        "standing-in-without-vice": "Nur ein Vizekapitän kann vertreten."
+      },
+      "outcome": {
+        "saved": "Kader gespeichert.",
+        "invalid": "Dieser Kader kann so nicht gespeichert werden.",
+        "refused": "Nicht gespeichert: {reason}",
+        "unauthorized": "Nur der Vorstand kann Kader ändern. Bitte melde dich erneut an.",
+        "error": "Speichern fehlgeschlagen. Bitte versuche es erneut."
+      }
     }
   },
   "attendance": {

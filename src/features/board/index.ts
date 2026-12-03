@@ -15,3 +15,7 @@ export {
   isBoardMember,
 } from './server/queries'
 export type { BoardActions, BoardMatch, BoardSquad } from './types'
+export { SeasonSquadEditor, type SeasonSquadEditorProps } from './components/season-squad-editor'
+export { SeasonSquadsView, type SeasonSquadsViewProps } from './components/season-squads-view'
+export { saveSeasonSquadAction } from './server/season-squad-actions'
+export { type BoardSeasonSquadsResult, getBoardSeasonSquads } from './server/queries'
