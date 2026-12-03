@@ -28,6 +28,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "changelog": "node scripts/generate-changelog.mjs && prettier --write CHANGELOG.md",
+    "screenshots": "node scripts/capture-screenshots.mjs",
     "prepare": "husky && next typegen"
   },
   "dependencies": {
