@@ -30,10 +30,7 @@ export async function requestCorrectionAction(
   const { practiceId, note } = parsed.data
 
   try {
-    const result = await getBackendLedger(
-      { playerId: member.playerId, token, isCaptain: member.role === 'captain' },
-      getNow(),
-    )
+    const result = await getBackendLedger({ playerId: member.playerId, token }, getNow())
     const practice =
       result.kind === 'ledger'
         ? result.ledger.months

@@ -47,7 +47,7 @@ describe('getMyLedger', () => {
     expect(mocks.ledger).not.toHaveBeenCalled()
   })
 
-  it("reads the member's season as them, captains with their target", async () => {
+  it("reads the member's season as them", async () => {
     mocks.ledger.mockResolvedValue({ kind: 'ledger', ledger: { season: '2026' } })
 
     await expect(getMyLedger()).resolves.toEqual({
@@ -56,7 +56,7 @@ describe('getMyLedger', () => {
       isPreview: false,
     })
     expect(mocks.ledger).toHaveBeenCalledWith(
-      { playerId: 114, token: 'jwt', isCaptain: true },
+      { playerId: 114, token: 'jwt' },
       new Date('2026-11-09T09:00:00Z'),
     )
   })

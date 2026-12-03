@@ -32,13 +32,13 @@ function Section({ id, title, children }: { id: string; title: string; children:
   )
 }
 
+/** The Board, the captain of the squads the member leads (ADR-0008), or a player. */
 function useRoleLabel(profile: Profile): string {
   const t = useTranslations('profile.role')
   if (profile.role === 'admin') return t('admin')
-  if (profile.captainOfName) {
-    return t('captainOf', { team: profile.captainOfName })
-  }
-  return t(profile.role)
+  if (profile.captainOfName) return t('captainOf', { team: profile.captainOfName })
+  // The account's old captain role makes nobody a captain: only a season squad does.
+  return t('player')
 }
 
 /** Who the member is, their language and notifications, and signing out. */

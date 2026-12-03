@@ -66,7 +66,7 @@ describe('requestCorrectionAction', () => {
     )
 
     expect(mocks.ledger).toHaveBeenCalledWith(
-      { playerId: 114, token: 'jwt', isCaptain: false },
+      { playerId: 114, token: 'jwt' },
       new Date('2026-11-09T09:00:00Z'),
     )
     expect(mocks.request).toHaveBeenCalledWith(

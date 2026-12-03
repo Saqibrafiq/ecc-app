@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { toLocalDate as day } from '@/domain/club-rules'
+import type { SeasonSquad } from '@/features/week'
 
 type Mocks = {
   request: Mock
-  squad: { squad: { id: string; name: string }; team: { id: string; name: string } } | null
+  squad: SeasonSquad | null
   answers: Record<string, { answer: 'going' | 'not-going'; reason: null }>
   targetsStartOn: string | null
 }
 
 const mocks = vi.hoisted<Mocks>(() => ({
   request: vi.fn(),
-  squad: { squad: { id: '3', name: 'BCV Regionalliga Bayern' }, team: { id: '1', name: 'ECC I' } },
+  squad: null,
   answers: {},
   targetsStartOn: null,
 }))
@@ -48,7 +49,18 @@ import type * as Week from '@/features/week'
 
 const { getBackendLedger, getCorrections } = await import('./backend-attendance')
 
-const MEMBER = { playerId: 114, token: 'jwt', isCaptain: false }
+const MEMBER = { playerId: 114, token: 'jwt' }
+
+/** The member's season squad: Jimmy (7) captains it, Anand (9) is vice-captain. */
+const ownSquad = (overrides: Partial<SeasonSquad> = {}): SeasonSquad => ({
+  squad: { id: '3', name: 'BCV Regionalliga Bayern' },
+  team: { id: '1', name: 'ECC I' },
+  playerIds: [7, 9, 114],
+  captainId: 7,
+  viceCaptainId: 9,
+  isViceCaptainStandingIn: false,
+  ...overrides,
+})
 const NOW = new Date('2026-11-09T09:00:00Z')
 
 const team = (id: number, shortName: string, isClubTeam: boolean) => ({
@@ -68,10 +80,7 @@ const fixture = (id: number, date: string, clubCode: string) => ({
 
 beforeEach(() => {
   mocks.request.mockReset()
-  mocks.squad = {
-    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
-    team: { id: '1', name: 'ECC I' },
-  }
+  mocks.squad = ownSquad()
   mocks.targetsStartOn = null
   mocks.answers = { 'fixture-60': { answer: 'going', reason: null } }
   mocks.request.mockImplementation(({ path }: { path: string }) => {
@@ -132,13 +141,22 @@ describe('getBackendLedger', () => {
     })
   })
 
-  it('adds the captain target for a captain', async () => {
-    const result = await getBackendLedger({ ...MEMBER, isCaptain: true }, NOW)
+  it("adds the captain target for the squad's captain, whatever the account's role", async () => {
+    const kinds = async () => {
+      const result = await getBackendLedger(MEMBER, NOW)
+      return result.kind === 'ledger' ? result.ledger.targets.map((target) => target.kind) : []
+    }
 
-    expect(result.kind === 'ledger' && result.ledger.targets.map((t) => t.kind)).toEqual([
-      'away',
-      'captain',
-    ])
+    expect(await kinds()).toEqual(['away'])
+
+    mocks.squad = ownSquad({ captainId: 114 })
+    expect(await kinds()).toEqual(['away', 'captain'])
+
+    // A vice-captain has it only while the Board has them stand in.
+    mocks.squad = ownSquad({ viceCaptainId: 114 })
+    expect(await kinds()).toEqual(['away'])
+    mocks.squad = ownSquad({ viceCaptainId: 114, isViceCaptainStandingIn: true })
+    expect(await kinds()).toEqual(['away', 'captain'])
   })
 
   it('reports a member the Board has not put in a squad', async () => {

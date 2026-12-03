@@ -493,7 +493,6 @@
     "unlinked": "Not linked to a player yet: ask the Board.",
     "role": {
       "player": "Player",
-      "captain": "Captain",
       "captainOf": "Captain of {team}",
       "admin": "Board"
     },

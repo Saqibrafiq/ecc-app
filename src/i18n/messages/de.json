@@ -493,7 +493,6 @@
     "unlinked": "Noch nicht mit einem Spieler verknüpft: frag den Vorstand.",
     "role": {
       "player": "Spieler",
-      "captain": "Kapitän",
       "captainOf": "Kapitän von {team}",
       "admin": "Vorstand"
     },

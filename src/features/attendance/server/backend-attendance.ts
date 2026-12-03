@@ -16,6 +16,7 @@ import {
   getOwnSquad,
   getSeason,
   getSeasonPractices,
+  leadsSquad,
   type MemberRef,
   type ScheduledEvent,
   toLocalDay,
@@ -27,8 +28,6 @@ import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
 import { buildLedger } from '../domain/build-ledger'
 import type { AttendanceLedger, CorrectionStatus } from '../types'
-
-export type LedgerMember = MemberRef & { isCaptain: boolean }
 
 export type BackendLedger = { kind: 'ledger'; ledger: AttendanceLedger } | { kind: 'no-squad' }
 
@@ -83,7 +82,7 @@ export async function getCorrections(member: MemberRef): Promise<Map<string, Cor
 }
 
 /** The member's season, read as the member: practices, attendance, requests and answers. */
-export async function getBackendLedger(member: LedgerMember, now: Date): Promise<BackendLedger> {
+export async function getBackendLedger(member: MemberRef, now: Date): Promise<BackendLedger> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today = getLocalDate(now)
   const own = await getOwnSquad(member, getSeason(today))
@@ -117,7 +116,8 @@ export async function getBackendLedger(member: LedgerMember, now: Date): Promise
         closesAt: getAvailabilityDeadline(match.date, squads.get(match.id)?.deadlineDay),
         answer: answers[match.id]?.answer ?? null,
       })),
-      isCaptain: member.isCaptain,
+      // Captaincy comes from the season squad, never from the account (ADR-0008).
+      isCaptain: leadsSquad(own, member.playerId),
       targetsStartOn,
     }),
   }

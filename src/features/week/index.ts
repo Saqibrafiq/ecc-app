@@ -35,6 +35,7 @@ export {
   getNextSeason,
   getSeasonSquads,
   getSquadsOfSeasons,
+  leadsSquad,
   type SeasonSquad,
 } from './server/season-squads'
 export { getPreviewNow } from './server/sample-week'
