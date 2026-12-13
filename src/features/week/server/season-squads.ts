@@ -71,17 +71,20 @@ function toSeasonSquads(
   docs: readonly z.infer<typeof seasonSquadDocSchema>[],
   season: string,
 ): SeasonSquad[] {
-  return docs
-    .filter((doc) => doc.competition.season === season)
-    .map((doc) => ({
-      squad: { id: String(doc.competition.id), name: doc.competition.name },
-      team: toTeam(doc.team),
-      playerIds: doc.players ?? [],
-      captainId: doc.captain ?? null,
-      viceCaptainId: doc.viceCaptain ?? null,
-      isViceCaptainStandingIn: doc.isViceCaptainStandingIn === true,
-    }))
-    .sort((a, b) => a.squad.name.localeCompare(b.squad.name))
+  return (
+    docs
+      // A squad without players does not exist (ADR-0008): no switcher entry, no practice for it.
+      .filter((doc) => doc.competition.season === season && (doc.players?.length ?? 0) > 0)
+      .map((doc) => ({
+        squad: { id: String(doc.competition.id), name: doc.competition.name },
+        team: toTeam(doc.team),
+        playerIds: doc.players ?? [],
+        captainId: doc.captain ?? null,
+        viceCaptainId: doc.viceCaptain ?? null,
+        isViceCaptainStandingIn: doc.isViceCaptainStandingIn === true,
+      }))
+      .sort((a, b) => a.squad.name.localeCompare(b.squad.name))
+  )
 }
 
 /**

@@ -412,9 +412,12 @@
         "close": "Schließen",
         "save": "Kader speichern",
         "create": "Kader anlegen",
+        "removeSquad": "Kader entfernen",
+        "removeHint": "Der Kader hat keine Spieler mehr: Entfernen setzt den Wettbewerb auf „noch nicht angelegt“ zurück, und Kapitän und Vizekapitän verlieren ihre Rolle.",
         "saving": "Wird gespeichert…"
       },
       "problem": {
+        "no-players": "Füge mindestens einen Spieler hinzu.",
         "no-team": "Wähle die Mannschaft.",
         "captain-not-in-squad": "Der Kapitän muss Spieler des Kaders sein.",
         "vice-not-in-squad": "Der Vizekapitän muss Spieler des Kaders sein.",
@@ -423,6 +426,7 @@
       },
       "outcome": {
         "saved": "Kader gespeichert.",
+        "removed": "Kader entfernt.",
         "invalid": "Dieser Kader kann so nicht gespeichert werden.",
         "refused": "Nicht gespeichert: {reason}",
         "unauthorized": "Nur der Vorstand kann Kader ändern. Bitte melde dich erneut an.",

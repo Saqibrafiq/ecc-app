@@ -412,9 +412,12 @@
         "close": "Close",
         "save": "Save squad",
         "create": "Create squad",
+        "removeSquad": "Remove squad",
+        "removeHint": "The squad has no players left: removing it puts the competition back to not created, and its captain and vice-captain lose their roles.",
         "saving": "Saving…"
       },
       "problem": {
+        "no-players": "Add at least one player.",
         "no-team": "Choose the team.",
         "captain-not-in-squad": "The captain must be a player of the squad.",
         "vice-not-in-squad": "The vice-captain must be a player of the squad.",
@@ -423,6 +426,7 @@
       },
       "outcome": {
         "saved": "Squad saved.",
+        "removed": "Squad removed.",
         "invalid": "This squad cannot be saved as it is.",
         "refused": "Not saved: {reason}",
         "unauthorized": "Only the Board can change squads. Please sign in again.",

@@ -16,12 +16,15 @@ import {
   addPlayer,
   findOtherSquad,
   getDraftProblems,
+  getSaveAction,
+  type SaveAction,
   removePlayer,
   type SeasonSquadDraft,
   setLeader,
 } from '../domain/season-squads'
 import type {
   SaveSeasonSquad,
+  SaveSeasonSquadResult,
   SeasonSquadEntry,
   SeasonSquadOutcome,
   SeasonSquadsOverview,
@@ -234,6 +237,16 @@ function AddPlayersSheet({
   )
 }
 
+/** The save button's text for what saving does. */
+const SAVE_LABELS = {
+  create: 'editor.create',
+  save: 'editor.save',
+  remove: 'editor.removeSquad',
+} as const satisfies Record<SaveAction, string>
+
+/** A save that went through: the squad was stored, or removed for having no players. */
+const isDone = (outcome: SeasonSquadOutcome) => outcome === 'saved' || outcome === 'removed'
+
 /**
  * The Board edits one competition's season squad (ADR-0008): its team, its players, the captain and
  * the vice-captain, and whether the vice-captain stands in. A player in another squad of the
@@ -251,7 +264,10 @@ export function SeasonSquadEditor({ overview, squad, isPreview, save }: SeasonSq
   const standInLabelId = useId()
   const standInHintId = useId()
 
-  const problems = getDraftProblems(draft)
+  const problems = getDraftProblems(draft, { isNew: !isCreated })
+  const action = getSaveAction(draft, isCreated)
+  // A save that just went through is reported until the next change; then the problems show.
+  const shownProblems = feedback && isDone(feedback.outcome) ? [] : problems
   const isChanged = !isSameDraft(draft, saved)
   const players = useMemo(
     () =>
@@ -270,17 +286,19 @@ export function SeasonSquadEditor({ overview, squad, isPreview, save }: SeasonSq
 
   const submit = () => {
     startTransition(async () => {
-      const result = save ? await save(draft) : { status: 'saved' as const }
+      // The preview has no backend: it answers as the website would.
+      const preview: SaveSeasonSquadResult = { status: action === 'remove' ? 'removed' : 'saved' }
+      const result = save ? await save(draft) : preview
       setFeedback({ outcome: result.status, reason: result.reason })
-      if (result.status !== 'saved') return
+      if (result.status !== 'saved' && result.status !== 'removed') return
       setSaved(draft)
-      setCreated(true)
+      setCreated(result.status === 'saved')
       if (save) router.refresh()
     })
   }
 
   return (
-    <div className="flex flex-col gap-5 pb-28">
+    <div className="flex flex-col gap-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <ScreenHeader
         eyebrow={t('eyebrow', { season: overview.season })}
         title={squad.competitionName}
@@ -397,7 +415,7 @@ export function SeasonSquadEditor({ overview, squad, isPreview, save }: SeasonSq
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-border-default bg-surface-page/95 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
         <AnimatePresence initial={false}>
-          {(problems.length > 0 || feedback) && (
+          {(shownProblems.length > 0 || feedback) && (
             <motion.div
               key="feedback"
               initial={{ opacity: 0, y: 8 }}
@@ -405,26 +423,24 @@ export function SeasonSquadEditor({ overview, squad, isPreview, save }: SeasonSq
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.15 }}
             >
-              {problems.length > 0 ? (
+              {shownProblems.length > 0 ? (
                 <ul role="alert" className="flex flex-col gap-1 text-sm text-status-missed-text">
-                  {problems.map((problem) => (
+                  {shownProblems.map((problem) => (
                     <li key={problem}>{t(`problem.${problem}`)}</li>
                   ))}
                 </ul>
               ) : (
                 feedback && (
                   <p
-                    role={feedback.outcome === 'saved' ? 'status' : 'alert'}
+                    role={isDone(feedback.outcome) ? 'status' : 'alert'}
                     className={cn(
                       'flex items-center gap-2 text-sm font-medium',
-                      feedback.outcome === 'saved'
+                      isDone(feedback.outcome)
                         ? 'text-status-going-text'
                         : 'text-status-missed-text',
                     )}
                   >
-                    {feedback.outcome === 'saved' && (
-                      <Check aria-hidden="true" className="size-4" />
-                    )}
+                    {isDone(feedback.outcome) && <Check aria-hidden="true" className="size-4" />}
                     {feedback.outcome === 'refused' && feedback.reason
                       ? t('outcome.refused', { reason: feedback.reason })
                       : t(`outcome.${feedback.outcome}`)}
@@ -434,13 +450,17 @@ export function SeasonSquadEditor({ overview, squad, isPreview, save }: SeasonSq
             </motion.div>
           )}
         </AnimatePresence>
+        {action === 'remove' && isChanged && (
+          <p className="text-sm text-text-muted">{t('editor.removeHint')}</p>
+        )}
         <Button
           size="lg"
+          variant={action === 'remove' ? 'danger' : 'primary'}
           className="w-full"
           disabled={isPending || problems.length > 0 || (!isChanged && isCreated)}
           onClick={submit}
         >
-          {isPending ? t('editor.saving') : isCreated ? t('editor.save') : t('editor.create')}
+          {isPending ? t('editor.saving') : t(SAVE_LABELS[action])}
         </Button>
       </div>
 

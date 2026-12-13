@@ -64,6 +64,7 @@ export type SeasonSquadsOverview = {
 }
 
 /** How saving a squad went; `refused` carries the website's reason. */
-export type SeasonSquadOutcome = 'saved' | 'invalid' | 'refused' | 'unauthorized' | 'error'
+export type SeasonSquadOutcome =
+  'saved' | 'removed' | 'invalid' | 'refused' | 'unauthorized' | 'error'
 export type SaveSeasonSquadResult = { status: SeasonSquadOutcome; reason?: string }
 export type SaveSeasonSquad = (draft: SeasonSquadDraft) => Promise<SaveSeasonSquadResult>

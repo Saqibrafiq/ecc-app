@@ -79,6 +79,10 @@ async function getPlayers(auth: BackendAuth): Promise<SquadPlayer[]> {
   return docs
 }
 
+/**
+ * A competition with its squad for the editor. A stored squad without players counts as not
+ * created: saving one empty removes it, and one emptied before that rule is read the same way.
+ */
 function toEntry(competition: Competition, doc: SeasonSquadDoc | undefined): SeasonSquadEntry {
   const draft: SeasonSquadDraft = {
     competitionId: competition.id,
@@ -92,7 +96,7 @@ function toEntry(competition: Competition, doc: SeasonSquadDoc | undefined): Sea
     ...draft,
     competitionName: competition.name,
     format: getCompetitionFormat(competition.maxOvers),
-    isCreated: doc !== undefined,
+    isCreated: draft.playerIds.length > 0,
   }
 }
 

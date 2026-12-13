@@ -16,6 +16,7 @@ export type SeasonSquadDraft = {
 
 /** Why a draft cannot be saved yet. */
 export type DraftProblem =
+  | 'no-players'
   | 'no-team'
   | 'captain-not-in-squad'
   | 'vice-not-in-squad'
@@ -25,9 +26,16 @@ export type DraftProblem =
 /** What a squad card warns about: what the Board still has to settle. */
 export type SquadWarning = 'not-created' | 'no-players' | 'no-captain' | 'no-vice-captain'
 
-/** The reasons a draft would be refused, in the order the editor shows them; none: it can be saved. */
-export function getDraftProblems(draft: SeasonSquadDraft): DraftProblem[] {
+/**
+ * The reasons a draft would be refused, in the order the editor shows them; none: it can be saved.
+ * A new squad needs a player: an empty one would only be removed again (see getSaveAction).
+ */
+export function getDraftProblems(
+  draft: SeasonSquadDraft,
+  { isNew = false }: { isNew?: boolean } = {},
+): DraftProblem[] {
   const problems: DraftProblem[] = []
+  if (isNew && draft.playerIds.length === 0) problems.push('no-players')
   const isInSquad = (id: number | null) => id === null || draft.playerIds.includes(id)
   if (draft.teamId === null) problems.push('no-team')
   if (!isInSquad(draft.captainId)) problems.push('captain-not-in-squad')
@@ -39,6 +47,17 @@ export function getDraftProblems(draft: SeasonSquadDraft): DraftProblem[] {
     problems.push('standing-in-without-vice')
   }
   return problems
+}
+
+/**
+ * What saving a draft does. A squad exists only while it has players: saving a stored squad
+ * without any removes it, so the competition is back to "not created" and its team to no squad.
+ */
+export type SaveAction = 'create' | 'save' | 'remove'
+
+export function getSaveAction(draft: SeasonSquadDraft, isCreated: boolean): SaveAction {
+  if (!isCreated) return 'create'
+  return draft.playerIds.length === 0 ? 'remove' : 'save'
 }
 
 /** The draft with a player added, at most once. */

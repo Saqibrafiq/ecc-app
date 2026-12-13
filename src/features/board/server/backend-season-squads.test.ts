@@ -103,6 +103,26 @@ describe('getSeasonSquadsOverview', () => {
     expect(queryOf('/season-squads').get('where[competition][in]')).toBe('12,11')
   })
 
+  it('shows a stored squad without players as not created, keeping its team', async () => {
+    backend([{ id: 12, name: 'DCB-Bundesliga Südost', season: '2027', maxOvers: 50 }])
+    request.mockImplementation(({ path, schema }: Call) => {
+      const respond = (docs: unknown[]) => Promise.resolve(schema.parse({ docs }))
+      if (path.startsWith('/competitions')) {
+        return respond([{ id: 12, name: 'DCB-Bundesliga Südost', season: '2027', maxOvers: 50 }])
+      }
+      if (path.startsWith('/season-squads')) {
+        return respond([{ id: 9, competition: 12, team: 1, players: [], captain: null }])
+      }
+      return respond([])
+    })
+
+    const { squads } = await getSeasonSquadsOverview(ADMIN, NOW)
+
+    expect(squads).toEqual([
+      expect.objectContaining({ isCreated: false, teamId: 1, playerIds: [] }),
+    ])
+  })
+
   it('stays on this season before the next one has competitions, and reads no squads for none', async () => {
     backend([])
 
