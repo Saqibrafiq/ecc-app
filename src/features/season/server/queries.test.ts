@@ -51,16 +51,14 @@ describe('getMySeason', () => {
     expect(result).toMatchObject({ kind: 'season', isPreview: true })
     if (result.kind !== 'season') throw new Error('expected a season')
     expect(result.season.nextDate).toBe('2026-11-14')
-    expect(result.season.record).toMatchObject({
-      squad: { name: 'DCB-Bundesliga Südost' },
-      played: 4,
-      won: 3,
-    })
+    expect(result.season.records).toMatchObject([
+      { squad: { name: 'DCB-Bundesliga Südost' }, played: 4, won: 3 },
+    ])
     expect(mocks.backendSeason).not.toHaveBeenCalled()
   })
 
   it("reads the signed-in member's season from the backend", async () => {
-    const season = { year: 2026, today: '2026-11-09', months: [], nextDate: null, record: null }
+    const season = { year: 2026, today: '2026-11-09', months: [], nextDate: null, records: [] }
     mocks.backendSeason.mockResolvedValue(season)
 
     await expect(getMySeason()).resolves.toEqual({ kind: 'season', season, isPreview: false })

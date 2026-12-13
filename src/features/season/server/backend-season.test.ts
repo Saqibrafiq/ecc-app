@@ -83,13 +83,15 @@ describe('getBackendSeason', () => {
     expect(season.year).toBe(2026)
     expect(season.nextDate).toBe('2026-11-14')
     expect(season.months.map((month) => month.month)).toEqual(['2026-09-01', '2026-11-01'])
-    expect(season.record).toEqual({
-      squad: { id: '4', name: 'BCV T20 1. Verbandsliga' },
-      played: 0,
-      won: 0,
-      lost: 0,
-      remaining: 1,
-    })
+    expect(season.records).toEqual([
+      {
+        squad: { id: '4', name: 'BCV T20 1. Verbandsliga' },
+        played: 0,
+        won: 0,
+        lost: 0,
+        remaining: 1,
+      },
+    ])
   })
 
   it('leaves out fixtures without an ECC team', async () => {
@@ -101,10 +103,10 @@ describe('getBackendSeason', () => {
 
   it('shows the season without a squad for an unlinked account or one in no squad', async () => {
     const unlinked = await getBackendSeason({ token: 'jwt', playerId: null }, NOW)
-    expect(unlinked.record).toBeNull()
+    expect(unlinked.records).toEqual([])
     expect(paths().some((call) => call.path.startsWith('/season-squads'))).toBe(false)
 
     request.mockImplementation(respondWith([SEASON_SQUADS[1]]))
-    expect((await getBackendSeason({ token: 'jwt', playerId: 52 }, NOW)).record).toBeNull()
+    expect((await getBackendSeason({ token: 'jwt', playerId: 52 }, NOW)).records).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-import type { DeadlineDay, SquadPick } from '@/domain/club-rules'
+import type { CompetitionFormat, DeadlineDay, SquadPick } from '@/domain/club-rules'
 import type { Candidate, SquadSelection, SquadStatus } from '@/features/team'
 import type { ScheduledEvent } from '@/features/week'
 import type { PlayingRole } from '@/shared/ui/role-icon'
@@ -50,6 +50,8 @@ export type SquadPlayer = { id: number; name: string }
 /** A competition of the season with its squad as stored, or empty while not created (ADR-0008). */
 export type SeasonSquadEntry = SeasonSquadDraft & {
   competitionName: string
+  /** T20 or one-day, by the competition's overs: a player is in one squad of each at most. */
+  format: CompetitionFormat
   isCreated: boolean
 }
 

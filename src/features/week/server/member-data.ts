@@ -9,15 +9,18 @@ import { listOf, relationIdSchema } from '@/shared/backend/schemas'
 
 import type { ScheduledEvent, SquadAnnouncement } from '../types'
 import { answerDocSchema, fixtureDocSchema, toAnswerMap, toMatchEvent } from './map-backend'
-import { findPlayerSquad, getSeasonSquads, type SeasonSquad } from './season-squads'
+import { findPlayerSquads, getSeasonSquads, type SeasonSquad } from './season-squads'
 
-/** A member whose own records (squad, answers, attendance) are read with their session. */
+/** A member whose own records (squads, answers, attendance) are read with their session. */
 export type MemberRef = { playerId: number; token: string }
 
-/** The member's season squad (ADR-0008), or `null` while the Board has not put them in one. */
-export async function getOwnSquad(member: MemberRef, season: string): Promise<SeasonSquad | null> {
+/**
+ * The member's season squads (ADR-0008): one of each format at most, none while the Board has not
+ * put them in one.
+ */
+export async function getOwnSquads(member: MemberRef, season: string): Promise<SeasonSquad[]> {
   const squads = await getSeasonSquads({ as: 'member', token: member.token }, season)
-  return findPlayerSquad(squads, member.playerId)
+  return findPlayerSquads(squads, member.playerId)
 }
 
 const matchSquadSchema = z.object({
@@ -85,12 +88,16 @@ export async function getAttendedPracticeIds(member: MemberRef): Promise<Set<str
   return new Set(docs.map((doc) => `practice-${String(doc.practice)}`))
 }
 
-/** The member's squad's next match after this week, for a quiet week. */
-export async function getNextMatch(auth: BackendAuth, after: LocalDate, squadId: string) {
+/** The next match of any of the member's squads after this week, for a quiet week. */
+export async function getNextMatch(
+  auth: BackendAuth,
+  after: LocalDate,
+  squadIds: readonly string[],
+) {
   const { docs } = await backendRequest({
     path: `/fixtures${toQuery({
       'where[date][greater_than_equal]': dayStart(after),
-      'where[competition][equals]': squadId,
+      'where[competition][in]': squadIds.join(','),
       depth: '1',
       sort: 'date',
       limit: '1',

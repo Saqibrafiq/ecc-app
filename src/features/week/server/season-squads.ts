@@ -84,12 +84,12 @@ function toSeasonSquads(
     .sort((a, b) => a.squad.name.localeCompare(b.squad.name))
 }
 
-/** The squad a player is in this season, or `null` (one squad per player, ADR-0008). */
-export function findPlayerSquad(
-  squads: readonly SeasonSquad[],
-  playerId: number,
-): SeasonSquad | null {
-  return squads.find((squad) => squad.playerIds.includes(playerId)) ?? null
+/**
+ * The squads a player is in this season, by name: none, or one of each format at most (a T20 and a
+ * 50-over squad, ADR-0008).
+ */
+export function findPlayerSquads(squads: readonly SeasonSquad[], playerId: number): SeasonSquad[] {
+  return squads.filter((squad) => squad.playerIds.includes(playerId))
 }
 
 /** The squads a player leads: as captain, or as vice-captain while the Board has them stand in. */

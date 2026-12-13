@@ -374,6 +374,7 @@
       "standingIn": "Vertritt",
       "edit": "Kader bearbeiten",
       "create": "Kader anlegen",
+      "format": { "t20": "T20", "one-day": "50 Over" },
       "unplaced": "{count, plural, =0 {Alle Spieler sind in einem Kader.} one {# Spieler ist noch in keinem Kader.} other {# Spieler sind noch in keinem Kader.}}",
       "empty": {
         "title": "Noch keine Wettbewerbe",
@@ -404,7 +405,7 @@
         "standInHint": "Solange aktiv, hat {name} die Aufgaben des Kapitäns: Check-in, Aufstellung, Spieltag.",
         "standInNoVice": "Wähle zuerst einen Vizekapitän.",
         "addTitle": "Spieler hinzufügen",
-        "addDescription": "Jeder Spieler ist in einem Kader der Saison.",
+        "addDescription": "Ein Spieler ist höchstens in einem T20- und einem 50-Over-Kader der Saison.",
         "search": "Spieler suchen",
         "noMatches": "Kein Spieler gefunden.",
         "inOtherSquad": "Im Kader {squad}",
@@ -512,6 +513,7 @@
     "squad": {
       "season": "Saison {season}",
       "card": "Mein Kader",
+      "cards": "{count, plural, =0 {Mein Kader} one {Mein Kader} other {Meine Kader}}",
       "eyebrow": "Mein Kader · {season}",
       "team": "Mannschaft",
       "captain": "Kapitän",

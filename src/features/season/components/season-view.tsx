@@ -46,7 +46,9 @@ export function SeasonView({ season, isPreview }: SeasonViewProps) {
           </span>
           <h1 className="font-display text-4xl leading-none font-bold">{t('title')}</h1>
         </div>
-        {season.record && <RecordLine record={season.record} />}
+        {season.records.map((record) => (
+          <RecordLine key={record.squad.id} record={record} />
+        ))}
       </header>
 
       {season.months.length === 0 ? (

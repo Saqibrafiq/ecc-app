@@ -81,7 +81,9 @@ test.describe("the Board's season squads", () => {
 
     await page.getByRole('button', { name: 'Add' }).click()
     const sheet = page.getByRole('dialog', { name: 'Add players' })
-    await expect(sheet.getByRole('button', { name: /Ali Shan/ })).toBeDisabled()
+    // Only the other T20 squad's players are taken: a 50-over squad's may join (R-9).
+    await expect(sheet.getByRole('button', { name: /Karthik Rao/ })).toBeDisabled()
+    await expect(sheet.getByRole('button', { name: /Ali Shan/ })).toBeEnabled()
     await sheet.getByRole('button', { name: /Jimmy Joshi/ }).click()
     await page.keyboard.press('Escape')
 

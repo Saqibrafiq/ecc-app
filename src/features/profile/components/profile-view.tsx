@@ -73,9 +73,15 @@ export function ProfileView({ result, notifications }: ProfileViewProps) {
 
       {/* An account without a player is in no squad: its card already says so. */}
       {profile.playerName && (
-        <Section id="profile-squad" title={t('squad.card')}>
-          {profile.squad ? (
-            <MySquadCard squad={profile.squad} />
+        <Section id="profile-squad" title={t('squad.cards', { count: profile.squads.length })}>
+          {profile.squads.length > 0 ? (
+            <ul className="flex flex-col gap-3">
+              {profile.squads.map((squad) => (
+                <li key={squad.id}>
+                  <MySquadCard squad={squad} />
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="flex items-start gap-3 surface-card p-4 text-sm text-text-muted">
               <Shield aria-hidden="true" className="mt-0.5 size-5 shrink-0" />

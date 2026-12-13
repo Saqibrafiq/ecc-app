@@ -20,7 +20,7 @@ vi.mock('@/features/week', async () => {
   const actual = await vi.importActual<typeof Week>('@/features/week')
   return {
     answerDocSchema: actual.answerDocSchema,
-    findPlayerSquad: actual.findPlayerSquad,
+    findPlayerSquads: actual.findPlayerSquads,
     getLedSquadIds: actual.getLedSquadIds,
     getLedTeamIds: actual.getLedTeamIds,
     getPracticeTeam: actual.getPracticeTeam,
@@ -158,8 +158,8 @@ function member(
   return {
     userId,
     playerId,
-    squadId,
-    teamId,
+    squadIds: squadId === null ? [] : [squadId],
+    teamIds: teamId === null ? [] : [teamId],
     ledSquadIds: [],
     ledTeamIds: [],
     isBoard: false,

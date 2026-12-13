@@ -16,6 +16,7 @@ vi.mock('@/i18n/navigation', () => ({
 }))
 
 const SQUAD: MySquad = {
+  id: '3',
   name: 'BCV Regionalliga Bayern',
   season: '2027',
   teamName: 'ECC II',

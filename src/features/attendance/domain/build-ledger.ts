@@ -17,20 +17,22 @@ import type {
   LedgerTarget,
 } from '../types'
 
-/** One of the squad's matches this season, with the member's answer. */
+/** One of the member's squads' matches this season, with the member's answer. */
 export type LedgerMatch = {
   date: LocalDate
   isHome: boolean
   /** When answers closed or close, as an instant. */
   closesAt: Date
   answer: Answer | null
+  /** A match of a squad the member leads: it counts for the captain's target. */
+  isLedSquad: boolean
 }
 
 export type LedgerInput = {
-  /** The member's season squad, named by its competition (ADR-0008). */
-  squad: Team
-  /** The ECC team of that squad: in a week the member missed, its practice is the one listed. */
-  teamId: string
+  /** The member's season squads, named by their competitions: one of each format at most (ADR-0008). */
+  squads: readonly Team[]
+  /** The ECC teams of those squads: in a week the member missed, one of their practices is listed. */
+  teamIds: readonly string[]
   now: Date
   today: LocalDate
   seasonStart: LocalDate
@@ -40,7 +42,7 @@ export type LedgerInput = {
   /** The member's correction requests by the app's practice id ("practice-5"). */
   corrections: ReadonlyMap<string, CorrectionStatus>
   matches: readonly LedgerMatch[]
-  /** Captains also have the 80 % target on all matches (motion 2023/05). */
+  /** Captains also have the 80 % target on all their squad's matches (motion 2023/05). */
   isCaptain: boolean
   /** Matches before this day do not count for the targets (set by the Board); `null`: all do. */
   targetsStartOn: LocalDate | null
@@ -104,8 +106,9 @@ function getTargets(input: LedgerInput): LedgerTarget[] {
     { ...getAwayAvailabilityTarget(toTargetInput(away, input.now)), kind: 'away' },
   ]
   if (input.isCaptain) {
+    const led = counted.filter((match) => match.isLedSquad)
     targets.push({
-      ...getCaptainAvailabilityTarget(toTargetInput(counted, input.now)),
+      ...getCaptainAvailabilityTarget(toTargetInput(led, input.now)),
       kind: 'captain',
     })
   }
@@ -131,7 +134,7 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
   })
 
   return {
-    squad: input.squad,
+    squads: [...input.squads],
     season: input.seasonStart.slice(0, 4),
     standing: {
       slots: status.slots.map(({ practice, outcome }) => ({
@@ -153,7 +156,7 @@ export function buildLedger(input: LedgerInput): AttendanceLedger {
 
 /**
  * The practices a member's season lists, one practice week at a time (ADR-0008): the ones they
- * attended; in a week they attended none, their team's practice, or else the week's first. Either
+ * attended; in a week they attended none, a practice of one of their teams, or else the week's first. Either
  * team's practice counts for the week (R-2), so a missed week shows once.
  */
 function getListedPractices(input: LedgerInput): SeasonPractice[] {
@@ -166,7 +169,7 @@ function getListedPractices(input: LedgerInput): SeasonPractice[] {
   return [...weeks.values()].flatMap((week) => {
     const attended = week.filter((practice) => input.attendedPracticeIds.has(practice.id))
     if (attended.length > 0) return attended
-    const listed = week.find((practice) => practice.teamId === input.teamId) ?? week[0]
+    const listed = week.find((practice) => input.teamIds.includes(practice.teamId)) ?? week[0]
     return listed ? [listed] : []
   })
 }

@@ -148,7 +148,31 @@ describe('getBackendWeek', () => {
     if (result.kind !== 'week') throw new Error('expected a week')
     expect(result.week.ownEvents.map((event) => event.id)).toEqual(['practice-5', 'fixture-12'])
     expect(result.week.otherEvents.map((event) => event.id)).toEqual(['practice-6', 'fixture-13'])
-    expect(result.week.ownSquad).toEqual({ id: '3', name: 'BCV Regionalliga Bayern' })
+    expect(result.week.ownSquads).toEqual([{ id: '3', name: 'BCV Regionalliga Bayern' }])
+  })
+
+  it("makes a 50-over and a T20 squad's matches and both teams' practices the member's", async () => {
+    const [league, t20] = SEASON_SQUADS
+    backend({
+      seasonSquads: [league, { ...t20, players: [52, 70] }],
+      weekPractices: [[practice(5, 1, '2026-11-11'), practice(6, 14, '2026-11-12')]],
+    })
+
+    const result = await getBackendWeek(MEMBER, NOW)
+
+    if (result.kind !== 'week') throw new Error('expected a week')
+    expect(result.week.ownSquads.map((squad) => squad.id)).toEqual(['3', '4'])
+    expect(result.week.ownEvents.map((event) => event.id)).toEqual([
+      'practice-5',
+      'practice-6',
+      'fixture-12',
+      'fixture-13',
+    ])
+    expect(result.week.otherEvents).toEqual([])
+    const nextMatchRead = request.mock.calls
+      .map(([options]) => (options as { path: string }).path)
+      .find((path) => path.includes('competition%5D'))
+    expect(nextMatchRead).toContain('where%5Bcompetition%5D%5Bin%5D=3%2C4')
   })
 
   it("puts a team's practice on its default day in a week it has no weekend match", async () => {

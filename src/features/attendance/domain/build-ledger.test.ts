@@ -21,12 +21,13 @@ const match = (
   isHome: boolean,
   answer: LedgerMatch['answer'],
   closesAt = `${date}T00:00:00Z`,
-): LedgerMatch => ({ date: day(date), isHome, answer, closesAt: new Date(closesAt) })
+  isLedSquad = true,
+): LedgerMatch => ({ date: day(date), isHome, answer, closesAt: new Date(closesAt), isLedSquad })
 
 function input(overrides: Partial<LedgerInput> = {}): LedgerInput {
   return {
-    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
-    teamId: '1',
+    squads: [{ id: '3', name: 'BCV Regionalliga Bayern' }],
+    teamIds: ['1'],
     now: new Date('2026-11-09T09:00:00Z'),
     today: day('2026-11-09'),
     seasonStart: day('2026-01-01'),
@@ -135,6 +136,38 @@ describe('buildLedger', () => {
 
     expect(targets.map((t) => t.kind)).toEqual(['away', 'captain'])
     expect(targets[1]).toMatchObject({ available: 1, upcoming: 1, required: 4, standing: 'missed' })
+  })
+
+  it("counts only the matches of the squads a captain leads for the captain's target", () => {
+    const { targets } = buildLedger(
+      input({
+        isCaptain: true,
+        matches: [
+          match('2026-10-17', false, 'going', undefined, false),
+          match('2026-10-24', false, 'going', undefined, false),
+          match('2026-10-31', true, 'not-going'),
+          match('2026-11-14', false, null, '2026-11-10T22:59:59Z'),
+        ],
+      }),
+    )
+
+    expect(targets[0]).toMatchObject({ kind: 'away', available: 2, upcoming: 1 })
+    expect(targets[1]).toMatchObject({ kind: 'captain', available: 0, upcoming: 1, required: 2 })
+  })
+
+  it("lists a practice of either of the member's teams in a week they missed", () => {
+    const ledger = buildLedger(
+      input({
+        teamIds: ['14', '1'],
+        practices: [
+          practice(71, '2026-11-03', { teamId: '72' }),
+          practice(41, '2026-11-05', { teamId: '14' }),
+        ],
+        attendedPracticeIds: new Set(),
+      }),
+    )
+
+    expect(ledger.months.flatMap((month) => month.practices.map((p) => p.practiceId))).toEqual([41])
   })
 
   it("lists the other team's practices only when the member joined them, and counts them", () => {

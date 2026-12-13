@@ -88,7 +88,8 @@ export type AttendanceSummary = {
 export type MyWeek = {
   today: LocalDate
   days: WeekDay[]
-  ownSquad: Team
+  /** The member's season squads (ADR-0008), at least one. */
+  ownSquads: Team[]
   /** The member's own team first: display order only (R-7). */
   ownEvents: WeekEvent[]
   otherEvents: WeekEvent[]

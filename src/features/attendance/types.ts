@@ -39,8 +39,8 @@ export type LedgerTarget = AvailabilityTarget & { kind: 'away' | 'captain' }
 
 /** A member's season: attendance standing, availability targets and every practice (UC-7, UC-20). */
 export type AttendanceLedger = {
-  /** The member's season squad (ADR-0008). */
-  squad: Team
+  /** The member's season squads (ADR-0008), at least one. */
+  squads: Team[]
   season: string
   standing: LedgerStanding
   targets: LedgerTarget[]

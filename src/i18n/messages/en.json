@@ -374,6 +374,7 @@
       "standingIn": "Stands in",
       "edit": "Edit squad",
       "create": "Create squad",
+      "format": { "t20": "T20", "one-day": "50 overs" },
       "unplaced": "{count, plural, =0 {Every player is in a squad.} one {# player is in no squad yet.} other {# players are in no squad yet.}}",
       "empty": {
         "title": "No competitions yet",
@@ -404,7 +405,7 @@
         "standInHint": "While on, {name} has the captain's tasks: check-in, selection, match day.",
         "standInNoVice": "Choose a vice-captain first.",
         "addTitle": "Add players",
-        "addDescription": "Each player is in one squad of the season.",
+        "addDescription": "A player is in one T20 and one 50-over squad of the season at most.",
         "search": "Search players",
         "noMatches": "No player found.",
         "inOtherSquad": "In {squad}",
@@ -512,6 +513,7 @@
     "squad": {
       "season": "Season {season}",
       "card": "My squad",
+      "cards": "{count, plural, =0 {My squad} one {My squad} other {My squads}}",
       "eyebrow": "My squad · {season}",
       "team": "Team",
       "captain": "Captain",

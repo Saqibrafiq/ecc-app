@@ -166,7 +166,7 @@ export function getSampleSeasonInput(now: Date): SeasonInput {
   return {
     year: Number(today.slice(0, 4)),
     today,
-    ownSquad: LEAGUE_SQUAD,
+    ownSquads: [LEAGUE_SQUAD],
     matches: SAMPLE.flatMap((sample, index) => toMatches(sample, index, monday)),
   }
 }

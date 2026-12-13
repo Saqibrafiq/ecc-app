@@ -44,6 +44,7 @@ export function getSampleSeasonSquads(): SeasonSquadsOverview {
     squads: [
       {
         competitionId: 2,
+        format: 'one-day',
         competitionName: 'DCB-Bundesliga Südost',
         isCreated: true,
         teamId: ECC_I,
@@ -54,6 +55,7 @@ export function getSampleSeasonSquads(): SeasonSquadsOverview {
       },
       {
         competitionId: 1,
+        format: 't20',
         competitionName: 'BCV T20 Regionalliga Bayern',
         isCreated: true,
         teamId: ECC_I,
@@ -64,6 +66,7 @@ export function getSampleSeasonSquads(): SeasonSquadsOverview {
       },
       {
         competitionId: 3,
+        format: 'one-day',
         competitionName: 'BCV Regionalliga Bayern',
         isCreated: true,
         teamId: ECC_II,
@@ -74,6 +77,7 @@ export function getSampleSeasonSquads(): SeasonSquadsOverview {
       },
       {
         competitionId: 4,
+        format: 't20',
         competitionName: 'BCV T20 1. Verbandsliga',
         isCreated: false,
         teamId: null,

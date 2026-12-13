@@ -41,8 +41,8 @@ export const MONDAY_MORNING = new Date('2026-11-09T09:00:00Z')
 export function makeWeek(events: readonly ScheduledEvent[] = [PRACTICE, MATCH]): MyWeek {
   return buildWeek({
     now: MONDAY_MORNING,
-    ownSquad: SQUAD_I,
-    ownTeamId: ECC_I.id,
+    ownSquads: [SQUAD_I],
+    ownTeamIds: [ECC_I.id],
     events,
     answers: {},
     practices: [

@@ -1,3 +1,5 @@
+import type { CompetitionFormat } from '@/domain/club-rules'
+
 /**
  * The Board's season squads (ADR-0008): one squad per competition of the season, with its ECC team,
  * its players, a captain and a vice-captain who stands in only while the Board says so. The website
@@ -86,14 +88,26 @@ export function setLeader(
   }
 }
 
-/** Which other squad of the season a player is in, by competition id, or `null`. */
+/** A squad with the format of its competition: what a player's other squads are checked by. */
+export type FormatSquad = Pick<SeasonSquadDraft, 'competitionId' | 'playerIds'> & {
+  format: CompetitionFormat
+}
+
+/**
+ * Which other squad of the season, in the same format as the one being edited, a player is in, by
+ * competition id, or `null`. A player may be in one T20 and one 50-over squad (R-9).
+ */
 export function findOtherSquad(
-  squads: readonly Pick<SeasonSquadDraft, 'competitionId' | 'playerIds'>[],
+  squads: readonly FormatSquad[],
   playerId: number,
   competitionId: number,
 ): number | null {
+  const format = squads.find((squad) => squad.competitionId === competitionId)?.format
   const other = squads.find(
-    (squad) => squad.competitionId !== competitionId && squad.playerIds.includes(playerId),
+    (squad) =>
+      squad.competitionId !== competitionId &&
+      squad.format === format &&
+      squad.playerIds.includes(playerId),
   )
   return other?.competitionId ?? null
 }

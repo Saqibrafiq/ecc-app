@@ -165,8 +165,8 @@ describe('renderMessage', () => {
     expect(place()).toEqual({
       title: 'Your squad for 2027',
       body: "You're in the BCV Regionalliga Bayern squad. See your captain and squad mates.",
-      url: '/profile/squad',
-      tag: 'squad-placement',
+      url: '/profile/squad?squad=3',
+      tag: 'squad-placement-3',
     })
     expect(place('de').title).toBe('Dein Kader für 2027')
   })

@@ -34,6 +34,7 @@ export {
   type BorrowingProblem,
   checkBorrowing,
 } from './borrowing'
+export { type CompetitionFormat, getCompetitionFormat, T20_MAX_OVERS } from './competition-format'
 export {
   type DeadlineDay,
   DEFAULT_DEADLINE_DAY,

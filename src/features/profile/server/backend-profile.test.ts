@@ -90,26 +90,29 @@ describe('getBackendProfile', () => {
       name: 'Ali Shaan',
       email: 'ali@example.com',
       role: 'captain',
-      squad: {
-        name: 'BCV Regionalliga Bayern',
-        season: '2027',
-        teamName: 'ECC I',
-        captainName: 'Jimmy Joshi',
-        viceCaptainName: 'Anand Hegde',
-        isViceCaptainStandingIn: true,
-        players: [
-          { id: 7, name: 'Jimmy Joshi', role: 'captain', playingRole: 'batter', isSelf: false },
-          {
-            id: 9,
-            name: 'Anand Hegde',
-            role: 'vice-captain',
-            playingRole: 'wicketkeeper',
-            isSelf: false,
-          },
-          { id: 120, name: 'Abid Hussain', role: null, playingRole: null, isSelf: false },
-          { id: 114, name: 'Ali Shaan', role: null, playingRole: 'all-rounder', isSelf: true },
-        ],
-      },
+      squads: [
+        {
+          id: '3',
+          name: 'BCV Regionalliga Bayern',
+          season: '2027',
+          teamName: 'ECC I',
+          captainName: 'Jimmy Joshi',
+          viceCaptainName: 'Anand Hegde',
+          isViceCaptainStandingIn: true,
+          players: [
+            { id: 7, name: 'Jimmy Joshi', role: 'captain', playingRole: 'batter', isSelf: false },
+            {
+              id: 9,
+              name: 'Anand Hegde',
+              role: 'vice-captain',
+              playingRole: 'wicketkeeper',
+              isSelf: false,
+            },
+            { id: 120, name: 'Abid Hussain', role: null, playingRole: null, isSelf: false },
+            { id: 114, name: 'Ali Shaan', role: null, playingRole: 'all-rounder', isSelf: true },
+          ],
+        },
+      ],
       captainOfName: 'BCV T20 Regionalliga Bayern',
       playerName: 'Ali Shaan',
     })
@@ -128,7 +131,9 @@ describe('getBackendProfile', () => {
       seasonSquad('5', 'DCB-Bundesliga Südost', { playerIds: [114, 404], captainId: 404 }),
     ]
 
-    const { squad } = await getBackendProfile(MEMBER, 'jwt')
+    const {
+      squads: [squad],
+    } = await getBackendProfile(MEMBER, 'jwt')
 
     expect(squad).toMatchObject({ name: 'DCB-Bundesliga Südost', season: '2028' })
     // A player the member may not read is left out, and an unknown captain goes unnamed.
@@ -136,6 +141,20 @@ describe('getBackendProfile', () => {
       { id: 114, name: 'Ali Shaan', role: null, playingRole: 'all-rounder', isSelf: true },
     ])
     expect(squad?.captainName).toBeNull()
+  })
+
+  it("shows both of a member's squads: a 50-over and a T20 one", async () => {
+    mocks.squads = [
+      seasonSquad('3', 'BCV Regionalliga Bayern', { playerIds: [114] }),
+      seasonSquad('4', 'BCV T20 1. Verbandsliga', { playerIds: [114, 7] }),
+    ]
+
+    const { squads } = await getBackendProfile(MEMBER, 'jwt')
+
+    expect(squads.map((squad) => [squad.id, squad.name, squad.players.length])).toEqual([
+      ['3', 'BCV Regionalliga Bayern', 1],
+      ['4', 'BCV T20 1. Verbandsliga', 2],
+    ])
   })
 
   it('names every squad a member leads, also as a vice-captain standing in', async () => {
@@ -159,7 +178,7 @@ describe('getBackendProfile', () => {
 
     await expect(
       getBackendProfile({ ...MEMBER, name: null, role: 'player' }, 'jwt'),
-    ).resolves.toMatchObject({ name: 'Ali S.', squad: null, captainOfName: null })
+    ).resolves.toMatchObject({ name: 'Ali S.', squads: [], captainOfName: null })
     expect(playerReads()).toEqual([])
   })
 
@@ -169,7 +188,7 @@ describe('getBackendProfile', () => {
     ).resolves.toMatchObject({
       name: 'ali@example.com',
       playerName: null,
-      squad: null,
+      squads: [],
       captainOfName: null,
     })
     // The website lets an account without a player read no squads: asking would be refused.

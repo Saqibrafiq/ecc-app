@@ -37,7 +37,7 @@ function build(matches: SeasonMatch[], overrides: Partial<SeasonInput> = {}) {
   return buildSeason({
     year: 2026,
     today: day('2026-11-09'),
-    ownSquad: SQUAD_I,
+    ownSquads: [SQUAD_I],
     matches,
     ...overrides,
   })
@@ -105,7 +105,7 @@ describe('buildSeason', () => {
         match({ team: ECC_I, opponent: 'CCB-I' }),
         match({ team: ECC_II, opponent: 'WUC', isHome: true, overs: undefined }),
       ],
-      { ownSquad: SQUAD_II },
+      { ownSquads: [SQUAD_II] },
     )
 
     const fixtures = season.months[0]?.days[0]?.fixtures ?? []
@@ -117,13 +117,13 @@ describe('buildSeason', () => {
   })
 
   it('orders the teams by name for a member in no squad', () => {
-    const season = build([match({ team: ECC_II }), match({ team: ECC_I })], { ownSquad: null })
+    const season = build([match({ team: ECC_II }), match({ team: ECC_I })], { ownSquads: [] })
 
     expect(season.months[0]?.days[0]?.fixtures.map((fixture) => fixture.team.name)).toEqual([
       'ECC I',
       'ECC II',
     ])
-    expect(season.record).toBeNull()
+    expect(season.records).toEqual([])
   })
 
   it("counts the own squad's decided matches, without abandoned ones, and those to come", () => {
@@ -142,7 +142,26 @@ describe('buildSeason', () => {
       match({ team: ECC_II, date: day('2026-04-11'), outcome: WON }),
     ])
 
-    expect(season.record).toEqual({ squad: SQUAD_I, played: 3, won: 1, lost: 1, remaining: 1 })
+    expect(season.records).toEqual([{ squad: SQUAD_I, played: 3, won: 1, lost: 1, remaining: 1 }])
+  })
+
+  it("counts each of a member's squads apart: one 50-over and one T20 squad", () => {
+    const season = build(
+      [
+        match({ date: day('2026-04-11'), outcome: WON }),
+        match({ team: ECC_II, date: day('2026-04-11'), outcome: LOST }),
+        match({ team: ECC_II, date: day('2026-11-15') }),
+      ],
+      { ownSquads: [SQUAD_I, SQUAD_II] },
+    )
+
+    expect(season.records).toEqual([
+      { squad: SQUAD_I, played: 1, won: 1, lost: 0, remaining: 0 },
+      { squad: SQUAD_II, played: 1, won: 0, lost: 1, remaining: 1 },
+    ])
+    expect(
+      season.months.flatMap((m) => m.days.flatMap((d) => d.fixtures.map((f) => f.isOwnSquad))),
+    ).toEqual([true, true, true])
   })
 
   it("counts only the member's squad, not the rest of their team", () => {
@@ -152,7 +171,7 @@ describe('buildSeason', () => {
       match({ date: day('2026-04-12'), outcome: WON, squad: t20 }),
     ])
 
-    expect(season.record).toMatchObject({ played: 1, won: 1 })
+    expect(season.records).toMatchObject([{ played: 1, won: 1 }])
     expect(season.months[0]?.days.flatMap((d) => d.fixtures.map((f) => f.isOwnSquad))).toEqual([
       true,
       false,

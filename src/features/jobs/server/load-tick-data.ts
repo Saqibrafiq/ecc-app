@@ -12,7 +12,7 @@ import {
 } from '@/domain/club-rules'
 import {
   answerDocSchema,
-  findPlayerSquad,
+  findPlayerSquads,
   getClubSchedule,
   getLedSquadIds,
   getLedTeamIds,
@@ -76,7 +76,7 @@ async function getSquads(fixtureIds: readonly string[]): Promise<SquadDoc[]> {
   return docs
 }
 
-/** Every account with its player's season squad, the squads they lead (ADR-0008), the Board. */
+/** Every account with its player's season squads, the squads they lead (ADR-0008), the Board. */
 async function getMembers(squads: readonly SeasonSquad[]): Promise<JobMember[]> {
   const { docs } = await backendRequest({
     path: `/users${toQuery({ depth: '0' })}`,
@@ -85,12 +85,12 @@ async function getMembers(squads: readonly SeasonSquad[]): Promise<JobMember[]> 
   })
   return docs.map((doc) => {
     const playerId = doc.player ?? null
-    const own = playerId === null ? null : findPlayerSquad(squads, playerId)
+    const own = playerId === null ? [] : findPlayerSquads(squads, playerId)
     return {
       userId: doc.id,
       playerId,
-      squadId: own?.squad.id ?? null,
-      teamId: own?.team.id ?? null,
+      squadIds: own.map((entry) => entry.squad.id),
+      teamIds: [...new Set(own.map((entry) => entry.team.id))],
       ledSquadIds: playerId === null ? [] : getLedSquadIds(squads, playerId),
       ledTeamIds: playerId === null ? [] : getLedTeamIds(squads, playerId),
       isBoard: doc.role === 'admin',

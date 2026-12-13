@@ -23,12 +23,12 @@ export {
   getAnswers,
   getAttendedPracticeIds,
   getMatchSquads,
-  getOwnSquad,
+  getOwnSquads,
   type MemberRef,
 } from './server/member-data'
 export { getMyWeek, type WeekResult } from './server/queries'
 export {
-  findPlayerSquad,
+  findPlayerSquads,
   getLedSquadIds,
   getLedTeamIds,
   getSeason,

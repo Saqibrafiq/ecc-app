@@ -18,6 +18,7 @@ export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
   const first = week.days[0]
   const last = week.days.at(-1)
   const dayMonth = { day: 'numeric', month: 'short' } as const
+  const squads = format.list(week.ownSquads.map((squad) => squad.name))
 
   return (
     <header className="flex flex-col gap-3">
@@ -37,11 +38,11 @@ export function WeekHeader({ week, memberName, isPreview }: WeekHeaderProps) {
         <span className="font-display text-sm font-semibold tracking-[0.18em] text-accent-match uppercase">
           {first && last
             ? t('teamWeek', {
-                team: week.ownSquad.name,
+                team: squads,
                 from: format.dateTime(toDisplayDate(first.date), dayMonth),
                 to: format.dateTime(toDisplayDate(last.date), dayMonth),
               })
-            : week.ownSquad.name}
+            : squads}
         </span>
         <h1 className="font-display text-4xl leading-none font-bold">
           {t('greeting', { name: memberName.split(' ')[0] ?? memberName })}

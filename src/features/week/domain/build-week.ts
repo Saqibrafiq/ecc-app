@@ -29,10 +29,10 @@ const DEFAULT_PRACTICE_TIME = toLocalTime('18:30')
 
 export type WeekInput = {
   now: Date
-  /** The member's season squad, named by its competition (ADR-0008). */
-  ownSquad: Team
-  /** The ECC team of that squad: its weekly practice is the member's own (ADR-0008). */
-  ownTeamId: string
+  /** The member's season squads, named by their competitions: one of each format at most (ADR-0008). */
+  ownSquads: readonly Team[]
+  /** The ECC teams of those squads: their weekly practices are the member's own (ADR-0008). */
+  ownTeamIds: readonly string[]
   /** Every team's events this week. */
   events: readonly ScheduledEvent[]
   /** The member's answers, by event id. */
@@ -53,13 +53,14 @@ export function getEventDeadline(event: ScheduledEvent): Date {
 }
 
 /**
- * Whether an event is the member's own (ADR-0008): their squad's match, or their team's weekly
- * practice. The other team's practice stays open to join, but is not theirs to answer.
+ * Whether an event is the member's own (ADR-0008): a match of one of their squads, or the weekly
+ * practice of one of their squads' teams. Any other practice stays open to join, but is not theirs
+ * to answer.
  */
 function isOwnSquadEvent(event: ScheduledEvent, input: WeekInput): boolean {
   return event.kind === 'match'
-    ? event.squad?.id === input.ownSquad.id
-    : event.team.id === input.ownTeamId
+    ? input.ownSquads.some((squad) => squad.id === event.squad?.id)
+    : input.ownTeamIds.includes(event.team.id)
 }
 
 function toWeekEvent(event: ScheduledEvent, input: WeekInput): WeekEvent {
@@ -132,7 +133,7 @@ export function buildWeek(input: WeekInput): MyWeek {
   return {
     today,
     days,
-    ownSquad: input.ownSquad,
+    ownSquads: [...input.ownSquads],
     ownEvents,
     otherEvents,
     openAnswers: ownEvents.filter((event) => event.isOpen && event.answer === null).length,
