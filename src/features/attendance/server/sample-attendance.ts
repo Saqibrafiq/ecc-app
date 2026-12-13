@@ -44,8 +44,8 @@ export function getSampleLedger(realNow: Date): AttendanceLedger {
   const weeks = Array.from({ length: WEEKS_SHOWN }, (_, index) => index)
 
   return buildLedger({
-    squad: { id: '3', name: 'BCV Regionalliga Bayern' },
-    teamId: 'ecc-1',
+    squads: [{ id: '3', name: 'BCV Regionalliga Bayern' }],
+    teamIds: ['ecc-1'],
     now,
     today,
     seasonStart: addDays(monday, -WEEKS_SHOWN * DAYS_PER_WEEK),
@@ -61,13 +61,15 @@ export function getSampleLedger(realNow: Date): AttendanceLedger {
     matches: [
       ...Object.entries(AWAY_ANSWERS).map(([weeks, answer]) => {
         const date = weeksAgo(Number(weeks), SATURDAY)
-        return { date, isHome: false, answer, closesAt: toInstant(date, toLocalTime('00:00')) }
+        const closesAt = toInstant(date, toLocalTime('00:00'))
+        return { date, isHome: false, answer, closesAt, isLedSquad: false }
       }),
       {
         date: weeksAgo(0, SATURDAY),
         isHome: false,
         answer: null,
         closesAt: toInstant(weeksAgo(0, 1), toLocalTime('23:59')),
+        isLedSquad: false,
       },
     ],
     isCaptain: false,

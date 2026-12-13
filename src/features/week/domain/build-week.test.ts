@@ -52,8 +52,8 @@ function week(overrides: Partial<WeekInput> = {}) {
   return buildWeek({
     // Monday 3 May 2027, 10:00 in Erlangen.
     now: new Date('2027-05-03T08:00:00Z'),
-    ownSquad: SQUAD_I,
-    ownTeamId: ECC_I.id,
+    ownSquads: [SQUAD_I],
+    ownTeamIds: [ECC_I.id],
     events: [OTHER_MATCH, MATCH, PRACTICE],
     answers: {},
     practices: PRACTICES,
@@ -70,6 +70,20 @@ describe('buildWeek', () => {
 
     expect(result.ownEvents.map((event) => event.id)).toEqual(['p-week', 'm1'])
     expect(result.otherEvents.map((event) => event.id)).toEqual(['m3'])
+  })
+
+  it("makes both squads' matches and both teams' practices the member's in a 50-over and a T20 squad", () => {
+    const eccII = { ...PRACTICE, id: 'p-ii', team: ECC_II, date: day('2027-05-06') }
+    const result = week({
+      ownSquads: [SQUAD_I, SQUAD_II],
+      ownTeamIds: [ECC_I.id, ECC_II.id],
+      events: [MATCH, PRACTICE, OTHER_MATCH, eccII],
+    })
+
+    expect(result.ownSquads).toEqual([SQUAD_I, SQUAD_II])
+    expect(result.ownEvents.map((event) => event.id)).toEqual(['p-week', 'p-ii', 'm1', 'm2'])
+    expect(result.otherEvents).toEqual([])
+    expect(result.openAnswers).toBe(4)
   })
 
   it("keeps their team's practice the member's in a week their squad does not play", () => {

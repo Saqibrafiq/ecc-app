@@ -99,8 +99,9 @@ export function renderMessage(notification: DueNotification, tools: MessageTools
       return {
         title: tools.t('squadPlacement.title', { season: squad.season }),
         body: tools.t('squadPlacement.body', { squad: squad.name }),
-        url: '/profile/squad',
-        tag: 'squad-placement',
+        url: `/profile/squad?squad=${squad.squadId}`,
+        // One per squad: a player placed in a T20 and a 50-over squad keeps both notices.
+        tag: `squad-placement-${squad.squadId}`,
       }
     }
     case 'attendance': {

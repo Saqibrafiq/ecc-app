@@ -49,7 +49,7 @@ export type SeasonMonth = {
   days: SeasonDay[]
 }
 
-/** The member's team's season so far: decided matches, and those still to come. */
+/** One of the member's squads' season so far: decided matches, and those still to come. */
 export type SeasonRecord = {
   /** The member's season squad (ADR-0008), whose matches the record counts. */
   squad: Team
@@ -65,6 +65,6 @@ export type Season = {
   months: SeasonMonth[]
   /** `null` once the last match of the season is behind. */
   nextDate: LocalDate | null
-  /** `null` for a member without a team squad. */
-  record: SeasonRecord | null
+  /** One per squad the member is in (ADR-0008); none for a member in no squad. */
+  records: SeasonRecord[]
 }

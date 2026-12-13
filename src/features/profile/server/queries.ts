@@ -10,6 +10,7 @@ export type ProfileResult =
   { kind: 'profile'; profile: Profile; isPreview: boolean } | { kind: 'signed-out' }
 
 const PREVIEW_SQUAD: MySquad = {
+  id: '3',
   name: 'BCV Regionalliga Bayern',
   season: '2026',
   teamName: 'ECC I',
@@ -34,7 +35,7 @@ const PREVIEW_PROFILE: Profile = {
   name: 'Saqib Rafiq',
   email: 'saqib@example.com',
   role: 'captain',
-  squad: PREVIEW_SQUAD,
+  squads: [PREVIEW_SQUAD],
   captainOfName: 'BCV Regionalliga Bayern',
   playerName: 'Saqib Rafiq',
 }

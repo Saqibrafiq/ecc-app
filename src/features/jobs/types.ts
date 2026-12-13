@@ -1,15 +1,18 @@
 import type { Countdown, LocalDate, SquadRole, TeamPractice } from '@/domain/club-rules'
 import type { ScheduledEvent } from '@/features/week'
 
-/** A member as the jobs see them: who they are, their squad, the squads they lead, the Board. */
+/** A member as the jobs see them: who they are, their squads, the squads they lead, the Board. */
 export type JobMember = {
   userId: number
   /** `null` until the Board links the account to a player. */
   playerId: number | null
-  /** This season's squad the member plays in, by competition id (ADR-0008); `null`: none yet. */
-  squadId: string | null
-  /** The ECC team of that squad: its weekly practice is the member's (ADR-0008); `null`: none. */
-  teamId: string | null
+  /**
+   * This season's squads the member plays in, by competition id (ADR-0008): one of each format at
+   * most, none before the Board picks.
+   */
+  squadIds: readonly string[]
+  /** The ECC teams of those squads: their weekly practices are the member's (ADR-0008). */
+  teamIds: readonly string[]
   /** The squads the member leads: as captain, or as vice-captain while the Board has them stand in. */
   ledSquadIds: readonly string[]
   /** The teams of those squads: the member checks in their weekly practice. */

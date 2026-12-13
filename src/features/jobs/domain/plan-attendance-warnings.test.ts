@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { toLocalDate as day } from '@/domain/club-rules'
 
-import { at, MATCH_I, MATCH_II, PRACTICE_I, tickInput } from '../test-factories'
+import { at, MATCH_I, MATCH_II, member, PRACTICE_I, tickInput } from '../test-factories'
 import type { SquadAttendance, TickInput } from '../types'
 
 vi.mock('server-only', () => ({}))
@@ -99,5 +99,36 @@ describe('planAttendanceWarnings (UC-8, R-3)', () => {
     expect(plan({ events: [sunday, PRACTICE_I, MATCH_I] })).toEqual([
       expect.objectContaining({ userId: 2, match: MATCH_I }),
     ])
+  })
+
+  describe("a player in two of the team's squads, a 50-over and a T20 one", () => {
+    /** ECC I's T20 squad (6) plays on Sunday, after the 50-over squad's Saturday match. */
+    const T20_SUNDAY = {
+      ...MATCH_I,
+      id: 'fixture-62',
+      squad: { id: '6', name: 'BCV T20 Regionalliga Bayern' },
+      date: day('2026-11-15'),
+    }
+    const both = (overrides: Partial<TickInput> = {}) =>
+      plan({
+        events: [PRACTICE_I, T20_SUNDAY, MATCH_I],
+        members: [member(2, 102, ['3', '6'])],
+        attendance: [squadAttendance(), squadAttendance({ squadId: '6' })],
+        ...overrides,
+      })
+
+    it('warns them once, about the first of their matches', () => {
+      expect(both()).toEqual([
+        expect.objectContaining({ key: 'attendance:practice-7:2', match: MATCH_I }),
+      ])
+    })
+
+    it('warns them about the other match when one squad selects them anyway', () => {
+      const excepted = squadAttendance({ selectableAnyway: new Set([102]) })
+
+      expect(both({ attendance: [excepted, squadAttendance({ squadId: '6' })] })).toEqual([
+        expect.objectContaining({ match: T20_SUNDAY }),
+      ])
+    })
   })
 })

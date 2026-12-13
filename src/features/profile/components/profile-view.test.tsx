@@ -34,6 +34,7 @@ vi.mock('@/i18n/navigation', () => ({
 }))
 
 const SQUAD: MySquad = {
+  id: '3',
   name: 'BCV Regionalliga Bayern',
   season: '2027',
   teamName: 'ECC I',
@@ -50,7 +51,7 @@ const PROFILE: Profile = {
   name: 'Saqib Rafiq',
   email: 'saqib@example.com',
   role: 'captain',
-  squad: SQUAD,
+  squads: [SQUAD],
   captainOfName: 'BCV Regionalliga Bayern',
   playerName: 'Saqib Rafiq',
 }
@@ -88,7 +89,7 @@ describe('ProfileView', () => {
     [{ role: 'admin', captainOfName: null }, 'Board'],
     [{ role: 'player', captainOfName: null }, 'Player'],
     // The account's old captain role: without a squad to lead, a player like any other.
-    [{ role: 'captain', captainOfName: null, squad: null }, 'Player'],
+    [{ role: 'captain', captainOfName: null, squads: [] }, 'Player'],
   ])('names the role %#', (profile, role) => {
     render(profile)
 
@@ -101,15 +102,26 @@ describe('ProfileView', () => {
     const squad = within(screen.getByRole('region', { name: 'My squad' }))
     expect(squad.getByRole('link', { name: /BCV Regionalliga Bayern/ })).toHaveAttribute(
       'href',
-      '/profile/squad',
+      '/profile/squad?squad=3',
     )
     expect(squad.getByText('Season 2027')).toBeInTheDocument()
     expect(squad.getByText('2 players')).toBeInTheDocument()
     expect(squad.getByText('stands in')).toBeInTheDocument()
   })
 
+  it("links to each of a member's squads under one heading", () => {
+    render({ squads: [SQUAD, { ...SQUAD, id: '4', name: 'BCV T20 1. Verbandsliga' }] })
+
+    const squads = within(screen.getByRole('region', { name: 'My squads' }))
+    expect(squads.getByRole('link', { name: /BCV T20 1. Verbandsliga/ })).toHaveAttribute(
+      'href',
+      '/profile/squad?squad=4',
+    )
+    expect(squads.getAllByRole('link')).toHaveLength(2)
+  })
+
   it('says when the Board has not put the member in a squad yet', () => {
-    render({ squad: null })
+    render({ squads: [] })
 
     const squad = within(screen.getByRole('region', { name: 'My squad' }))
     expect(squad.queryByRole('link')).not.toBeInTheDocument()
@@ -117,7 +129,7 @@ describe('ProfileView', () => {
   })
 
   it('tells a member whose account is not linked yet', () => {
-    render({ playerName: null, squad: null })
+    render({ playerName: null, squads: [] })
 
     expect(screen.getByText('Not linked to a player yet: ask the Board.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'My squad' })).not.toBeInTheDocument()

@@ -29,11 +29,14 @@ export function squadOf(match: ScheduledEvent): string[] {
   return match.squad ? [match.squad.id] : []
 }
 
-/** Whether an event is the member's to answer: their squad's match, or their team's practice. */
+/**
+ * Whether an event is the member's to answer: a match of one of their squads, or the practice of
+ * one of their squads' teams.
+ */
 export function isOwnEvent(event: ScheduledEvent, member: JobMember): boolean {
   return event.kind === 'match'
-    ? member.squadId !== null && event.squad?.id === member.squadId
-    : member.teamId !== null && event.team.id === member.teamId
+    ? event.squad !== undefined && member.squadIds.includes(event.squad.id)
+    : member.teamIds.includes(event.team.id)
 }
 
 /** The members linked to a player, with that player's id. */

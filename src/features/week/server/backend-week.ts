@@ -12,7 +12,7 @@ import {
   getAttendedPracticeIds,
   getMatchSquads,
   getNextMatch,
-  getOwnSquad,
+  getOwnSquads,
   type MemberRef,
 } from './member-data'
 import { getSeason } from './season-squads'
@@ -29,8 +29,9 @@ export type BackendWeek =
 export async function getBackendWeek(member: MemberRef, now: Date): Promise<BackendWeek> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today = getLocalDate(now)
-  const seasonSquad = await getOwnSquad(member, getSeason(today))
-  if (seasonSquad === null) return { kind: 'no-squad' }
+  const ownSquads = await getOwnSquads(member, getSeason(today))
+  if (ownSquads.length === 0) return { kind: 'no-squad' }
+  const ownSquadIds = ownSquads.map((entry) => entry.squad.id)
 
   const monday = startOfWeek(today)
   const nextMonday = addDays(monday, DAYS_PER_WEEK)
@@ -41,7 +42,7 @@ export async function getBackendWeek(member: MemberRef, now: Date): Promise<Back
     getAnswers(member),
     getSeasonPractices(auth, seasonStart),
     getAttendedPracticeIds(member),
-    getNextMatch(auth, nextMonday, seasonSquad.squad.id),
+    getNextMatch(auth, nextMonday, ownSquadIds),
   ])
   const { teams, matches, practices: practiceDocs } = schedule
   const squads = await getMatchSquads(member, matches)
@@ -58,8 +59,8 @@ export async function getBackendWeek(member: MemberRef, now: Date): Promise<Back
     kind: 'week',
     week: buildWeek({
       now,
-      ownSquad: seasonSquad.squad,
-      ownTeamId: seasonSquad.team.id,
+      ownSquads: ownSquads.map((entry) => entry.squad),
+      ownTeamIds: [...new Set(ownSquads.map((entry) => entry.team.id))],
       events,
       answers,
       practices,

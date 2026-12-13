@@ -53,7 +53,7 @@ function season(overrides: Partial<Parameters<typeof buildSeason>[0]> = {}) {
   return buildSeason({
     year: 2026,
     today: day('2026-11-09'),
-    ownSquad: SQUAD_I,
+    ownSquads: [SQUAD_I],
     matches: MATCHES,
     ...overrides,
   })
@@ -73,6 +73,19 @@ describe('SeasonView', () => {
       screen.getByText('BCV Regionalliga Bayern: 0 played · 0 won · 0 lost · 1 match to come'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Preview with sample data')).not.toBeInTheDocument()
+  })
+
+  it("shows a record for each of the member's squads", () => {
+    renderWithIntl(
+      <SeasonView season={season({ ownSquads: [SQUAD_I, SQUAD_II] })} isPreview={false} />,
+    )
+
+    expect(
+      screen.getByText('BCV Regionalliga Bayern: 0 played · 0 won · 0 lost · 1 match to come'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/^BCV T20 1. Verbandsliga: 2 played · 1 won · 1 lost/),
+    ).toBeInTheDocument()
   })
 
   it('opens on the next match day, the played part folded away', () => {
@@ -135,10 +148,7 @@ describe('SeasonView', () => {
 
   it('shows no record without a team, and the whole season once it is over', () => {
     renderWithIntl(
-      <SeasonView
-        season={season({ ownSquad: null, today: day('2026-12-01') })}
-        isPreview={false}
-      />,
+      <SeasonView season={season({ ownSquads: [], today: day('2026-12-01') })} isPreview={false} />,
     )
 
     expect(screen.queryByText(/played/)).not.toBeInTheDocument()

@@ -29,7 +29,7 @@ test.describe('your profile', () => {
       .getByRole('link', { name: /BCV Regionalliga Bayern/ })
       .click()
 
-    await expect(page).toHaveURL(/\/profile\/squad$/)
+    await expect(page).toHaveURL(/\/profile\/squad\?squad=3$/)
     await expect(
       page.getByRole('heading', { level: 1, name: 'BCV Regionalliga Bayern' }),
     ).toBeVisible()

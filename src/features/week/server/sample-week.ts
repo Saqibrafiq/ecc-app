@@ -96,8 +96,8 @@ export function getSampleWeekInput(now: Date): WeekInput {
 
   return {
     now,
-    ownSquad: SQUAD_I,
-    ownTeamId: ECC_I.id,
+    ownSquads: [SQUAD_I],
+    ownTeamIds: [ECC_I.id],
     events: sampleEvents(monday),
     answers: {},
     practices: [

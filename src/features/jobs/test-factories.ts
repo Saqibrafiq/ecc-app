@@ -50,19 +50,20 @@ const TEAM_OF_SQUAD: Readonly<Record<string, string>> = { '3': ECC_I.id, '4': EC
 const teamOf = (squadId: string | null) =>
   squadId === null ? null : (TEAM_OF_SQUAD[squadId] ?? null)
 
-/** A member with their squad's team and the teams of the squads they lead. */
+/** A member with their squads' teams and the teams of the squads they lead. */
 export function member(
   userId: number,
   playerId: number | null,
-  squadId: string | null,
+  squadIds: string | readonly string[] | null,
   overrides: Partial<Pick<JobMember, 'ledSquadIds' | 'isBoard'>> = {},
 ): JobMember {
   const ledSquadIds = overrides.ledSquadIds ?? []
+  const own = squadIds === null ? [] : typeof squadIds === 'string' ? [squadIds] : [...squadIds]
   return {
     userId,
     playerId,
-    squadId,
-    teamId: teamOf(squadId),
+    squadIds: own,
+    teamIds: [...new Set(own.flatMap((id) => teamOf(id) ?? []))],
     ledSquadIds,
     ledTeamIds: [...new Set(ledSquadIds.flatMap((id) => teamOf(id) ?? []))],
     isBoard: overrides.isBoard ?? false,

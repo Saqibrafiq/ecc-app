@@ -1,5 +1,5 @@
 import { Link2Off, Users } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 
 import { Stagger } from '@/shared/ui/stagger'
 import { ScreenHeader } from '@/shared/ui/screen-header'
@@ -19,6 +19,7 @@ export type AttendanceViewProps = {
 /** The member's season as a ledger (UC-7, UC-20): standing, targets, every practice. */
 export function AttendanceView({ result, requestCorrection }: AttendanceViewProps) {
   const t = useTranslations('attendance')
+  const format = useFormatter()
   const tState = useTranslations('weekState')
 
   if (result.kind === 'unlinked') {
@@ -46,7 +47,10 @@ export function AttendanceView({ result, requestCorrection }: AttendanceViewProp
   return (
     <Stagger className="flex flex-col gap-5">
       <ScreenHeader
-        eyebrow={t('eyebrow', { team: ledger.squad.name, season: ledger.season })}
+        eyebrow={t('eyebrow', {
+          team: format.list(ledger.squads.map((squad) => squad.name)),
+          season: ledger.season,
+        })}
         title={t('title')}
         previewNote={isPreview ? t('preview') : undefined}
       />

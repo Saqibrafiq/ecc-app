@@ -35,9 +35,14 @@ function SquadCard({
     <li className="overflow-hidden surface-card">
       <div className="flex flex-col gap-3 px-4 py-4">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-2xl leading-tight font-bold text-balance">
-            {squad.competitionName}
-          </h2>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-bold tracking-[0.15em] text-accent-match uppercase">
+              {t(`format.${squad.format}`)}
+            </span>
+            <h2 className="font-display text-2xl leading-tight font-bold text-balance">
+              {squad.competitionName}
+            </h2>
+          </div>
           {team && (
             <span className="shrink-0 rounded-full bg-surface-raised px-3 py-1 text-sm font-semibold">
               {team.name}

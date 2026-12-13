@@ -94,12 +94,22 @@ describe('setLeader', () => {
 })
 
 describe('findOtherSquad and getUnplacedPlayerIds', () => {
-  const squads = [draft(), draft({ competitionId: 4, playerIds: [113, 7] })]
+  /** Two 50-over squads (3 and 4) and a T20 one (1). */
+  const squads = [
+    { ...draft(), format: 'one-day' as const },
+    { ...draft({ competitionId: 4, playerIds: [113, 7] }), format: 'one-day' as const },
+    { ...draft({ competitionId: 1, playerIds: [120] }), format: 't20' as const },
+  ]
 
-  it('names the other squad a player is in, not the one being edited', () => {
+  it('names the other squad of the same format a player is in, not the one being edited', () => {
     expect(findOtherSquad(squads, 113, 3)).toBe(4)
     expect(findOtherSquad(squads, 114, 3)).toBeNull()
     expect(findOtherSquad(squads, 11, 3)).toBeNull()
+  })
+
+  it('lets a player of a 50-over squad join a T20 squad, and the other way round', () => {
+    expect(findOtherSquad(squads, 113, 1)).toBeNull()
+    expect(findOtherSquad(squads, 120, 3)).toBeNull()
   })
 
   it('lists the players in no squad of the season', () => {

@@ -14,6 +14,8 @@ export type SquadMate = {
 
 /** The season squad the Board put the member in (ADR-0008), with everyone in it. */
 export type MySquad = {
+  /** The squad's competition id: it identifies the squad (ADR-0008). */
+  id: string
   /** The squad, named by its competition. */
   name: string
   season: string
@@ -32,8 +34,11 @@ export type Profile = {
   name: string
   email: string
   role: Role
-  /** Next season's squad once the Board puts the member in one, else this season's, else `null`. */
-  squad: MySquad | null
+  /**
+   * Next season's squads once the Board puts the member in one, else this season's: one of each
+   * format at most (a T20 and a 50-over squad); none before the Board picks.
+   */
+  squads: MySquad[]
   /** The squads the member leads: as captain, or as vice-captain while standing in. */
   captainOfName: string | null
   /** The linked player record's name, or `null` while the account is not linked. */

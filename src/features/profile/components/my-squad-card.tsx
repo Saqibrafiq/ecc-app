@@ -15,13 +15,13 @@ export type MySquadCardProps = {
   squad: MySquad
 }
 
-/** The member's season squad on their profile; the whole card opens the squad's players. */
+/** One of the member's season squads on their profile; the whole card opens its players. */
 export function MySquadCard({ squad }: MySquadCardProps) {
   const t = useTranslations('profile.squad')
 
   return (
     <MotionLink
-      href="/profile/squad"
+      href={`/profile/squad?squad=${squad.id}`}
       whileTap={{ scale: 0.98 }}
       className="group flex flex-col gap-3 surface-card p-5 transition-colors duration-150 hover:bg-surface-raised"
     >

@@ -62,9 +62,9 @@ beforeEach(() => {
 describe('getSeasonSquadsOverview', () => {
   it('plans next season once it exists: its competitions, each with its squad or an empty one', async () => {
     backend([
-      { id: 3, name: 'BCV Regionalliga Bayern', season: '2026' },
-      { id: 12, name: 'DCB-Bundesliga Südost', season: '2027' },
-      { id: 11, name: 'BCV T20 Regionalliga Bayern', season: '2027' },
+      { id: 3, name: 'BCV Regionalliga Bayern', season: '2026', maxOvers: 50 },
+      { id: 12, name: 'DCB-Bundesliga Südost', season: '2027', maxOvers: 50 },
+      { id: 11, name: 'BCV T20 Regionalliga Bayern', season: '2027', maxOvers: 20 },
     ])
 
     const overview = await getSeasonSquadsOverview(ADMIN, NOW)
@@ -79,6 +79,7 @@ describe('getSeasonSquadsOverview', () => {
       {
         competitionId: 12,
         competitionName: 'DCB-Bundesliga Südost',
+        format: 'one-day',
         isCreated: true,
         teamId: 1,
         playerIds: [114],
@@ -89,6 +90,7 @@ describe('getSeasonSquadsOverview', () => {
       {
         competitionId: 11,
         competitionName: 'BCV T20 Regionalliga Bayern',
+        format: 't20',
         isCreated: false,
         teamId: null,
         playerIds: [],

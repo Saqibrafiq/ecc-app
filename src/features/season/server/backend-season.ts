@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { getLocalDate, type LocalDate } from '@/domain/club-rules'
-import { getOwnSquad, getSeason, type Team } from '@/features/week'
+import { getOwnSquads, getSeason, type Team } from '@/features/week'
 import { type BackendAuth, backendRequest } from '@/shared/backend/client'
 import { dayStart, toQuery } from '@/shared/backend/query'
 import { listOf } from '@/shared/backend/schemas'
@@ -28,24 +28,24 @@ async function getSeasonMatches(auth: BackendAuth, year: number): Promise<Season
   return docs.map(toSeasonMatch).filter((match): match is SeasonMatch => match !== null)
 }
 
-async function findOwnSquad(member: SeasonMember, today: LocalDate): Promise<Team | null> {
-  if (member.playerId === null) return null
-  const own = await getOwnSquad(
+async function findOwnSquads(member: SeasonMember, today: LocalDate): Promise<Team[]> {
+  if (member.playerId === null) return []
+  const own = await getOwnSquads(
     { playerId: member.playerId, token: member.token },
     getSeason(today),
   )
-  return own?.squad ?? null
+  return own.map((entry) => entry.squad)
 }
 
-/** Every ECC match of the year from the club's backend, the member's own squad first. */
+/** Every ECC match of the year from the club's backend, the member's own squads first. */
 export async function getBackendSeason(member: SeasonMember, now: Date): Promise<Season> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today: LocalDate = getLocalDate(now)
   const year = Number(today.slice(0, 4))
 
-  const [ownSquad, matches] = await Promise.all([
-    findOwnSquad(member, today),
+  const [ownSquads, matches] = await Promise.all([
+    findOwnSquads(member, today),
     getSeasonMatches(auth, year),
   ])
-  return buildSeason({ year, today, ownSquad, matches })
+  return buildSeason({ year, today, ownSquads, matches })
 }

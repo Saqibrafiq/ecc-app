@@ -77,9 +77,11 @@ describe('SeasonSquadEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add' }))
     const sheet = await screen.findByRole('dialog', { name: 'Add players' })
-    // A player of another squad cannot be added.
-    expect(within(sheet).getByRole('button', { name: /Ali Shan/ })).toBeDisabled()
-    expect(within(sheet).getAllByText('In DCB-Bundesliga Südost')).toHaveLength(5)
+    // A player of the other T20 squad cannot be added; one of a 50-over squad can (R-9).
+    expect(within(sheet).getByRole('button', { name: /Karthik Rao/ })).toBeDisabled()
+    expect(within(sheet).getAllByText('In BCV T20 Regionalliga Bayern')).toHaveLength(3)
+    expect(within(sheet).getByRole('button', { name: /Ali Shan/ })).toBeEnabled()
+    expect(within(sheet).queryByText('In DCB-Bundesliga Südost')).not.toBeInTheDocument()
     await user.type(within(sheet).getByRole('searchbox'), 'jimmy')
     await user.click(within(sheet).getByRole('button', { name: /Jimmy Joshi/ }))
     await user.keyboard('{Escape}')

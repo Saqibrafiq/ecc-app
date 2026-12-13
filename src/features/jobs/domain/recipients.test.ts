@@ -53,6 +53,14 @@ describe('isOwnEvent', () => {
     expect(isOwnEvent(PRACTICE_II, ali)).toBe(false)
   })
 
+  it("knows both squads' matches and both teams' practices of a member in a 50-over and a T20 squad", () => {
+    const both = member(1, 101, ['3', '4'])
+
+    expect(
+      [MATCH_I, PRACTICE_I, MATCH_II, PRACTICE_II].map((event) => isOwnEvent(event, both)),
+    ).toEqual([true, true, true, true])
+  })
+
   it("keeps a member's team's practice theirs in a week their squad does not play", () => {
     expect(isOwnEvent(PRACTICE_II, member(3, 103, '4'))).toBe(true)
     expect(isOwnEvent({ ...MATCH_II, team: ECC_II, squad: undefined }, member(3, 103, '4'))).toBe(

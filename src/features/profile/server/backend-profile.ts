@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Member } from '@/features/auth'
 import { getLocalDate } from '@/domain/club-rules'
 import {
-  findPlayerSquad,
+  findPlayerSquads,
   getLedSquadIds,
   getNextSeason,
   getSeason,
@@ -50,6 +50,18 @@ function bySquadOrder(a: SquadMate, b: SquadMate): number {
 
 type OwnSquad = { entry: SeasonSquad; season: string; playerId: number }
 
+/** Next season's squads once the member is in one (the Board plans them in winter), else this season's. */
+function getOwnSquads(
+  seasons: { season: string; squads: readonly SeasonSquad[] }[],
+  playerId: number,
+): OwnSquad[] {
+  for (const { season, squads } of seasons) {
+    const own = findPlayerSquads(squads, playerId)
+    if (own.length > 0) return own.map((entry) => ({ entry, season, playerId }))
+  }
+  return []
+}
+
 async function getMySquad(
   auth: BackendAuth,
   { entry, season, playerId }: OwnSquad,
@@ -78,6 +90,7 @@ async function getMySquad(
     .sort(bySquadOrder)
 
   return {
+    id: entry.squad.id,
     name: entry.squad.name,
     season,
     teamName: entry.team.name,
@@ -102,7 +115,7 @@ export async function getBackendProfile(member: Member, token: string): Promise<
     return {
       ...base,
       name: member.name ?? member.email,
-      squad: null,
+      squads: [],
       captainOfName: null,
       playerName: null,
     }
@@ -117,16 +130,18 @@ export async function getBackendProfile(member: Member, token: string): Promise<
   const ledNames = squads
     .filter((entry) => ledIds.includes(entry.squad.id))
     .map((entry) => entry.squad.name)
-  const nextSquad = findPlayerSquad(nextSquads, playerId)
-  const thisSquad = findPlayerSquad(squads, playerId)
-  const own: OwnSquad | null = nextSquad
-    ? { entry: nextSquad, season: nextSeason, playerId }
-    : thisSquad && { entry: thisSquad, season, playerId }
+  const own = getOwnSquads(
+    [
+      { season: nextSeason, squads: nextSquads },
+      { season, squads },
+    ],
+    playerId,
+  )
 
   return {
     ...base,
     name: member.name ?? player.name,
-    squad: own && (await getMySquad(auth, own)),
+    squads: await Promise.all(own.map((entry) => getMySquad(auth, entry))),
     captainOfName: ledNames.length === 0 ? null : ledNames.join(' · '),
     playerName: player.name,
   }

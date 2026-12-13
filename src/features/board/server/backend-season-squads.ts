@@ -2,7 +2,7 @@ import 'server-only'
 
 import { z } from 'zod'
 
-import { getLocalDate } from '@/domain/club-rules'
+import { getCompetitionFormat, getLocalDate } from '@/domain/club-rules'
 import type { TeamActor } from '@/features/team'
 import { getClubTeams } from '@/features/week'
 import { type BackendAuth, backendRequest } from '@/shared/backend/client'
@@ -17,7 +17,13 @@ const COMPETITIONS_LIMIT = '50'
 const SQUADS_LIMIT = '50'
 const PLAYERS_LIMIT = '500'
 
-const competitionSchema = z.object({ id: z.number(), name: z.string(), season: z.string() })
+const competitionSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  season: z.string(),
+  maxOvers: z.number().int().positive(),
+})
+type Competition = z.infer<typeof competitionSchema>
 const seasonSquadSchema = z.object({
   id: z.number(),
   competition: relationIdSchema,
@@ -73,7 +79,7 @@ async function getPlayers(auth: BackendAuth): Promise<SquadPlayer[]> {
   return docs
 }
 
-function toEntry(competition: { id: number; name: string }, doc: SeasonSquadDoc | undefined) {
+function toEntry(competition: Competition, doc: SeasonSquadDoc | undefined): SeasonSquadEntry {
   const draft: SeasonSquadDraft = {
     competitionId: competition.id,
     teamId: doc?.team ?? null,
@@ -82,7 +88,12 @@ function toEntry(competition: { id: number; name: string }, doc: SeasonSquadDoc 
     viceCaptainId: doc?.viceCaptain ?? null,
     isViceCaptainStandingIn: doc?.isViceCaptainStandingIn === true,
   }
-  return { ...draft, competitionName: competition.name, isCreated: doc !== undefined }
+  return {
+    ...draft,
+    competitionName: competition.name,
+    format: getCompetitionFormat(competition.maxOvers),
+    isCreated: doc !== undefined,
+  }
 }
 
 /**

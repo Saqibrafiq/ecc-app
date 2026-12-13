@@ -13,7 +13,7 @@ import {
   getAnswers,
   getAttendedPracticeIds,
   getMatchSquads,
-  getOwnSquad,
+  getOwnSquads,
   getSeason,
   getSeasonPractices,
   leadsSquad,
@@ -40,13 +40,17 @@ function nextSeasonStart(seasonStart: LocalDate): LocalDate {
   return `${String(Number(seasonStart.slice(0, 4)) + 1)}-01-01` as LocalDate
 }
 
-/** The squad's matches this season, past and to come: its competition's fixtures. */
-async function getSeasonMatches(auth: BackendAuth, squadId: string, seasonStart: LocalDate) {
+/** The squads' matches this season, past and to come: their competitions' fixtures. */
+async function getSeasonMatches(
+  auth: BackendAuth,
+  squadIds: readonly string[],
+  seasonStart: LocalDate,
+) {
   const { docs } = await backendRequest({
     path: `/fixtures${toQuery({
       'where[date][greater_than_equal]': dayStart(seasonStart),
       'where[date][less_than]': dayStart(nextSeasonStart(seasonStart)),
-      'where[competition][equals]': squadId,
+      'where[competition][in]': squadIds.join(','),
       depth: '1',
       sort: 'date',
     })}`,
@@ -85,15 +89,23 @@ export async function getCorrections(member: MemberRef): Promise<Map<string, Cor
 export async function getBackendLedger(member: MemberRef, now: Date): Promise<BackendLedger> {
   const auth: BackendAuth = { as: 'member', token: member.token }
   const today = getLocalDate(now)
-  const own = await getOwnSquad(member, getSeason(today))
-  if (own === null) return { kind: 'no-squad' }
+  const own = await getOwnSquads(member, getSeason(today))
+  if (own.length === 0) return { kind: 'no-squad' }
+  // Captaincy comes from the season squads, never from the account (ADR-0008).
+  const ledSquadIds = new Set(
+    own.filter((entry) => leadsSquad(entry, member.playerId)).map((entry) => entry.squad.id),
+  )
 
   const seasonStart = getSeasonStart(today)
   const [practices, attended, corrections, matches, answers, targetsStartOn] = await Promise.all([
     getSeasonPractices(auth, seasonStart),
     getAttendedPracticeIds(member),
     getCorrections(member),
-    getSeasonMatches(auth, own.squad.id, seasonStart),
+    getSeasonMatches(
+      auth,
+      own.map((entry) => entry.squad.id),
+      seasonStart,
+    ),
     getAnswers(member),
     getTargetsStartOn(auth),
   ])
@@ -102,8 +114,8 @@ export async function getBackendLedger(member: MemberRef, now: Date): Promise<Ba
   return {
     kind: 'ledger',
     ledger: buildLedger({
-      squad: own.squad,
-      teamId: own.team.id,
+      squads: own.map((entry) => entry.squad),
+      teamIds: [...new Set(own.map((entry) => entry.team.id))],
       now,
       today,
       seasonStart,
@@ -115,9 +127,9 @@ export async function getBackendLedger(member: MemberRef, now: Date): Promise<Ba
         isHome: match.isHome === true,
         closesAt: getAvailabilityDeadline(match.date, squads.get(match.id)?.deadlineDay),
         answer: answers[match.id]?.answer ?? null,
+        isLedSquad: match.squad !== undefined && ledSquadIds.has(match.squad.id),
       })),
-      // Captaincy comes from the season squad, never from the account (ADR-0008).
-      isCaptain: leadsSquad(own, member.playerId),
+      isCaptain: ledSquadIds.size > 0,
       targetsStartOn,
     }),
   }
