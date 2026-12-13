@@ -93,6 +93,35 @@ describe('saveSeasonSquadAction', () => {
     expect(calls()[1]).toMatchObject({ method: 'PATCH', path: '/season-squads/2', body: BODY })
   })
 
+  it('removes the stored squad when the Board takes every player out of it', async () => {
+    backend([{ id: 2, competition: 4 }])
+    const empty = { ...DRAFT, playerIds: [], captainId: null, viceCaptainId: null }
+
+    await expect(saveSeasonSquadAction(empty)).resolves.toEqual({ status: 'removed' })
+    expect(calls()[1]).toMatchObject({
+      method: 'DELETE',
+      path: '/season-squads/2',
+      auth: { as: 'member', token: 'jwt' },
+    })
+    // Nobody was placed: there is nothing to tell.
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('removes nothing for a squad that was never stored, and still reports it removed', async () => {
+    backend([])
+
+    await expect(
+      saveSeasonSquadAction({
+        ...DRAFT,
+        teamId: null,
+        playerIds: [],
+        captainId: null,
+        viceCaptainId: null,
+      }),
+    ).resolves.toEqual({ status: 'removed' })
+    expect(calls().map((call) => call.method ?? 'GET')).toEqual(['GET'])
+  })
+
   it('refuses bad input and a squad that breaks the rules, without asking the backend', async () => {
     await expect(saveSeasonSquadAction({ competitionId: 'x' })).resolves.toEqual({
       status: 'invalid',

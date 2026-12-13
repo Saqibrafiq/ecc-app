@@ -120,6 +120,25 @@ describe('SeasonSquadEditor', () => {
     expect(screen.getByText('Choose a vice-captain first.')).toBeVisible()
   })
 
+  it('removes a squad the Board empties, back to not created', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn<SaveSeasonSquad>().mockResolvedValue({ status: 'removed' })
+    renderWithIntl(
+      <SeasonSquadEditor overview={OVERVIEW} squad={squadOf(3)} isPreview={false} save={save} />,
+    )
+
+    for (const name of ['Abid Hussain', 'Danish Iqbal', 'Faisal Khan', 'Hamza Tariq']) {
+      await user.click(screen.getByRole('button', { name: `Remove ${name}` }))
+    }
+    expect(screen.getByText(/removing it puts the competition back to not created/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Remove squad' }))
+
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ competitionId: 3, playerIds: [] }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Squad removed.')
+    // Back to a squad to create, which needs a player first (once the save has settled).
+    expect(await screen.findByRole('button', { name: 'Create squad' })).toBeDisabled()
+  })
+
   it("shows the website's reason when it refuses the squad", async () => {
     const user = userEvent.setup()
     const save = vi

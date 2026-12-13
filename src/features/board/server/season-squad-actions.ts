@@ -3,10 +3,15 @@
 import { z } from 'zod'
 
 import { sendDueNotificationsSoon } from '@/features/jobs'
-import { BackendError, backendRequest, isAccessError } from '@/shared/backend/client'
+import {
+  type BackendAuth,
+  BackendError,
+  backendRequest,
+  isAccessError,
+} from '@/shared/backend/client'
 import { logError } from '@/shared/lib/log'
 
-import { getDraftProblems } from '../domain/season-squads'
+import { getDraftProblems, type SeasonSquadDraft } from '../domain/season-squads'
 import type { SaveSeasonSquadResult } from '../types'
 import { getSquadDocs } from './backend-season-squads'
 import { getBoardAccess } from './board-access'
@@ -23,36 +28,65 @@ const draftSchema = z.object({
   isViceCaptainStandingIn: z.boolean(),
 })
 
+/** The stored squad of the competition, if there is one. */
+async function findSquadId(auth: BackendAuth, competitionId: number): Promise<number | null> {
+  const [existing] = await getSquadDocs(auth, [competitionId])
+  return existing?.id ?? null
+}
+
+/** Removes the competition's squad: one without players does not exist (ADR-0008). Idempotent. */
+async function removeSquad(auth: BackendAuth, competitionId: number) {
+  const squadId = await findSquadId(auth, competitionId)
+  if (squadId === null) return
+  await backendRequest({
+    method: 'DELETE',
+    path: `/season-squads/${String(squadId)}`,
+    auth,
+    schema: z.unknown(),
+  })
+}
+
+/** Creates the competition's squad, or updates the one stored. */
+async function writeSquad(auth: BackendAuth, draft: SeasonSquadDraft) {
+  const squadId = await findSquadId(auth, draft.competitionId)
+  await backendRequest({
+    method: squadId === null ? 'POST' : 'PATCH',
+    path: squadId === null ? '/season-squads' : `/season-squads/${String(squadId)}`,
+    auth,
+    body: {
+      competition: draft.competitionId,
+      team: draft.teamId,
+      players: [...new Set(draft.playerIds)],
+      captain: draft.captainId,
+      viceCaptain: draft.viceCaptainId,
+      isViceCaptainStandingIn: draft.isViceCaptainStandingIn,
+    },
+    schema: z.unknown(),
+  })
+}
+
 /**
- * Creates or updates a competition's season squad (ADR-0008), as the admin. The rules are checked
+ * Creates, updates or removes a competition's season squad (ADR-0008), as the admin. A squad saved
+ * without players is removed, so the competition is back to "not created". The rules are checked
  * here first and again by the website, which refuses a player already in another squad of the
- * season with the reason; that reason goes back to the Board as it is.
+ * season and format with the reason; that reason goes back to the Board as it is.
  */
 export async function saveSeasonSquadAction(input: unknown): Promise<SaveSeasonSquadResult> {
   const parsed = draftSchema.safeParse(input)
-  if (!parsed.success || getDraftProblems(parsed.data).length > 0) return { status: 'invalid' }
+  if (!parsed.success) return { status: 'invalid' }
+  const draft = parsed.data
+  const isRemoval = draft.playerIds.length === 0
+  if (!isRemoval && getDraftProblems(draft).length > 0) return { status: 'invalid' }
   const access = await getBoardAccess()
   if (access.kind !== 'board') return { status: 'unauthorized' }
   const auth = { as: 'member', token: access.actor.token } as const
-  const draft = parsed.data
-  const body = {
-    competition: draft.competitionId,
-    team: draft.teamId,
-    players: [...new Set(draft.playerIds)],
-    captain: draft.captainId,
-    viceCaptain: draft.viceCaptainId,
-    isViceCaptainStandingIn: draft.isViceCaptainStandingIn,
-  }
 
   try {
-    const [existing] = await getSquadDocs(auth, [draft.competitionId])
-    await backendRequest({
-      method: existing ? 'PATCH' : 'POST',
-      path: existing ? `/season-squads/${String(existing.id)}` : '/season-squads',
-      auth,
-      body,
-      schema: z.unknown(),
-    })
+    if (isRemoval) {
+      await removeSquad(auth, draft.competitionId)
+      return { status: 'removed' }
+    }
+    await writeSquad(auth, draft)
     // A player put in the squad hears about it now, not at the next hourly tick.
     sendDueNotificationsSoon()
     return { status: 'saved' }

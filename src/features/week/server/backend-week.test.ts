@@ -175,6 +175,15 @@ describe('getBackendWeek', () => {
     expect(nextMatchRead).toContain('where%5Bcompetition%5D%5Bin%5D=3%2C4')
   })
 
+  it('ignores a squad the Board emptied: its team gets no practice for it', async () => {
+    const [league, t20] = SEASON_SQUADS
+    backend({ seasonSquads: [league, { ...t20, players: [] }] })
+
+    await getBackendWeek(MEMBER, NOW)
+
+    expect(posts().map((post) => (post.body as { team: number }).team)).toEqual([1])
+  })
+
   it("puts a team's practice on its default day in a week it has no weekend match", async () => {
     backend({ fixtures: [FIXTURES[0]] })
 

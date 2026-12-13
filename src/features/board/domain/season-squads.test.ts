@@ -4,6 +4,7 @@ import {
   addPlayer,
   findOtherSquad,
   getDraftProblems,
+  getSaveAction,
   getPlanningSeason,
   getSquadWarnings,
   getUnplacedPlayerIds,
@@ -36,6 +37,27 @@ describe('getDraftProblems', () => {
     expect(getDraftProblems(draft({ viceCaptainId: null, isViceCaptainStandingIn: true }))).toEqual(
       ['standing-in-without-vice'],
     )
+  })
+})
+
+describe('getDraftProblems for a new squad', () => {
+  it('needs a player: an empty squad would only be removed again', () => {
+    const empty = draft({ playerIds: [], captainId: null, viceCaptainId: null })
+
+    expect(getDraftProblems(empty, { isNew: true })).toEqual(['no-players'])
+    expect(getDraftProblems(empty)).toEqual([])
+    expect(getDraftProblems(draft(), { isNew: true })).toEqual([])
+  })
+})
+
+describe('getSaveAction', () => {
+  it('creates a new squad, saves a stored one, and removes a stored one without players', () => {
+    const empty = draft({ playerIds: [], captainId: null, viceCaptainId: null })
+
+    expect(getSaveAction(draft(), false)).toBe('create')
+    expect(getSaveAction(empty, false)).toBe('create')
+    expect(getSaveAction(draft(), true)).toBe('save')
+    expect(getSaveAction(empty, true)).toBe('remove')
   })
 })
 

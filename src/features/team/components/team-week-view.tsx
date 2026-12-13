@@ -166,8 +166,9 @@ function MatchItem({ match }: { match: TeamWeekMatch }) {
 function TeamSwitcher({ teamWeek }: { teamWeek: TeamWeek }) {
   const t = useTranslations('team')
   return (
-    <nav aria-label={t('switcher')} className="-mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-2">
+    // The chips wrap onto a second line rather than scroll sideways: no scroll bar, all in view.
+    <nav aria-label={t('switcher')}>
+      <ul className="flex flex-wrap gap-2">
         {teamWeek.choices.map((choice) => {
           const isCurrent = choice.id === teamWeek.team.id
           return (

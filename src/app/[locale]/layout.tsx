@@ -61,6 +61,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   return (
     <html lang={locale} className={`${inter.variable} ${barlowCondensed.variable}`}>
       <body className="min-h-dvh">
+        {/*
+          The status bar is translucent (viewportFit cover): without this strip, a heading scrolled
+          under it shows through, blurred by iOS. Opaque, so content disappears cleanly instead.
+        */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-surface-page"
+        />
         <NextIntlClientProvider>
           <MotionProvider>{children}</MotionProvider>
         </NextIntlClientProvider>
